@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Montserrat', Arial, Helvetica, sans-serif;
+    --brand-navy: #063B6D;
+    --brand-deep-teal: #135879;
+    --brand-muted-cyan: #207685;
+    --brand-aqua: #41C0A6;
+    --brand-teal: #4CDBB0;
+    --brand-gray: #E6E6E6;
+    --brand-coral: #FD956F;
+  }
+
+  html,
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: #F7F9FA;
+    color: #000000;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-sans);
+  }
+}
+
+@keyframes gentle-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes wave-surge {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes timer-blink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    background-color: #FD956F;
+    border-color: #063B6D;
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.04);
+    background-color: #FFE4D9;
+    border-color: #FD956F;
+  }
+}
+
+.animate-gentle-bob {
+  animation: gentle-bob 4.5s ease-in-out infinite;
+}
+
+.animate-wave-surge {
+  animation: wave-surge 1.8s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.3s ease-out both;
+}
+
+.animate-timer-blink {
+  animation: timer-blink 0.85s ease-in-out infinite;
+}
