@@ -2,6 +2,7 @@ import React from 'react';
 import { Award, Gift, RotateCcw, Ship, Sparkles, Unlock, Waves } from 'lucide-react';
 import { EliminationRecord, GameOutcome, RosterEntry } from '../types/game';
 import { PlayerAvatar } from './PlayerAvatar';
+import { RoleAvatar, RoleCardLarge } from './RoleCard';
 
 interface GameOverViewProps {
   outcome: GameOutcome;
@@ -81,13 +82,13 @@ export const GameOverView: React.FC<GameOverViewProps> = ({
                 <h1 className="mt-4 text-3xl font-semibold text-[#063B6D] sm:text-4xl">
                   {survivor.name} sobrevive en el bote
                 </h1>
-                <p className="mt-1.5 text-lg font-semibold text-[#207685]">
-                  Su rol secreto era: {survivor.character.name}{' '}
-                  <span className="font-medium text-[#135879]">· {survivor.character.title}</span>
-                </p>
-                <blockquote className="mt-4 max-w-xl rounded-xl border border-[#41C0A6] bg-[#F4FBF9] px-5 py-4 text-left text-sm leading-relaxed text-[#14283C] sm:text-base">
-                  “{survivor.character.ability}”
-                </blockquote>
+                <div className="mt-6 w-full max-w-3xl">
+                  <RoleCardLarge character={survivor.character} eyebrow="Su rol secreto era">
+                    <p className="mt-2 rounded-xl bg-ocean-tint/50 px-4 py-3 text-left text-sm leading-relaxed text-[#14283C]">
+                      {survivor.character.ability}
+                    </p>
+                  </RoleCardLarge>
+                </div>
               </div>
             ) : (
               <h1 className="mt-4 text-3xl font-semibold text-[#063B6D]">Partida finalizada</h1>
@@ -164,6 +165,7 @@ export const GameOverView: React.FC<GameOverViewProps> = ({
                   avatarVariant={entry.avatarVariant}
                   size="sm"
                 />
+                <RoleAvatar character={entry.character} size="sm" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-[#063B6D]">{entry.name}</p>
                   <p className="truncate text-xs font-medium text-[#207685]">

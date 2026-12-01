@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { RosterEntry } from '../types/game';
-import { CATEGORY_BADGE_LABELS } from '../data/characters';
+import { RoleCardLarge } from './RoleCard';
 import { LifeboatVisual } from './LifeboatVisual';
 import { CountdownDisplay } from './CountdownDisplay';
 
@@ -70,33 +70,18 @@ export const RoleRevealView: React.FC<RoleRevealViewProps> = ({
         />
       </div>
 
-      {/* Personal Secret Character Card (ONLY visible to this player) */}
+      {/* Tarjeta del rol propio (solo visible para este jugador) */}
       {myEntry && (
-        <div className="space-y-3 rounded-2xl border border-[#063B6D] bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#063B6D] px-3 py-1 text-xs font-medium text-white">
-              <Lock className="h-3.5 w-3.5 text-[#4CDBB0]" />
-              <span>Tu rol secreto (nadie más puede verlo)</span>
-            </div>
-            <span className="rounded-md bg-[#4CDBB0]/25 px-2.5 py-0.5 text-xs font-medium text-[#063B6D]">
-              {CATEGORY_BADGE_LABELS[myEntry.character.category]}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1 text-left sm:flex-row sm:items-baseline sm:gap-3">
-            <h2 className="text-2xl font-semibold text-[#063B6D]">
-              {myEntry.character.name}
-            </h2>
-            <span className="text-sm font-medium text-[#135879]">
-              {myEntry.character.title}
-            </span>
-          </div>
-
-          <p className="rounded-xl border border-[#41C0A6]/60 bg-[#F4FBF9] px-4 py-3 text-left text-sm leading-relaxed text-[#14283C]">
-            <strong className="font-medium text-[#063B6D]">Inspiración para tu argumento: </strong>
+        <RoleCardLarge
+          character={myEntry.character}
+          eyebrow="Tu rol secreto · nadie más puede verlo"
+          privateNote
+        >
+          <p className="mt-2 rounded-xl bg-ocean-tint/50 px-4 py-3 text-left text-sm leading-relaxed text-[#14283C]">
+            <strong className="font-bold text-navy-blue">Inspiración para tu argumento: </strong>
             {myEntry.character.ability}
           </p>
-        </div>
+        </RoleCardLarge>
       )}
 
       {/* Minimalist SVG Inflatable Lifeboat (Other players' roles masked as Rol secreto) */}

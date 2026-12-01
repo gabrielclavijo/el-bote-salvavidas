@@ -3,6 +3,7 @@ import { Award, Eye, Gift, Lock, Search, Sparkles } from 'lucide-react';
 import { GuessOption, RosterEntry } from '../types/game';
 import { CATEGORY_BADGE_LABELS } from '../data/characters';
 import { PlayerAvatar } from './PlayerAvatar';
+import { RoleAvatar, RoleCardLarge } from './RoleCard';
 import { CountdownDisplay } from './CountdownDisplay';
 
 interface GuessWinnerRoleViewProps {
@@ -144,17 +145,23 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
 
       {/* Guessing Grid for All Other Players OR Waiting Card for Winner */}
       {isWinner ? (
-        <section className="rounded-2xl border border-[#E6E6E6] bg-white p-8 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#063B6D] text-[#4CDBB0]">
-            <Sparkles className="h-7 w-7" />
+        <section className="space-y-4">
+          <div className="rounded-2xl border border-[#E6E6E6] bg-white p-6 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#063B6D] text-[#4CDBB0]">
+              <Sparkles className="h-7 w-7" />
+            </div>
+            <h2 className="mt-4 text-xl font-semibold text-[#063B6D]">Te quedaste en el bote</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#14283C]">
+              Los demás compiten por ser el primero en adivinar tu personaje secreto.
+            </p>
           </div>
-          <h2 className="mt-4 text-xl font-semibold text-[#063B6D]">
-            Te quedaste en el bote
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#14283C]">
-            Ahora los demás jugadores están compitiendo por ser el primero en adivinar que tu
-            personaje secreto era <strong className="text-[#063B6D]">{winner?.character.name}</strong>.
-          </p>
+          {winner && (
+            <RoleCardLarge
+              character={winner.character}
+              eyebrow="Tu rol secreto · solo tú lo ves"
+              privateNote
+            />
+          )}
         </section>
       ) : (
         <section className="rounded-2xl border border-[#E6E6E6] bg-white p-6 text-left sm:p-7">
@@ -194,7 +201,7 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
             </div>
           )}
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {filteredOptions.map((opt) => {
               const isEliminatedGuess = wrongAttempts.has(opt.id);
               const isDisabled = isEliminatedGuess || cooldownSec > 0;
@@ -205,7 +212,8 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
                   type="button"
                   disabled={isDisabled}
                   onClick={() => handlePickOption(opt)}
-                  className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-colors ${
+                  aria-label={`${opt.name}, ${opt.title}`}
+                  className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-3 text-center transition-colors ${
                     isEliminatedGuess
                       ? 'cursor-not-allowed border-[#E6E6E6] bg-[#F7F9FA] opacity-45 line-through'
                       : cooldownSec > 0
@@ -213,13 +221,14 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
                       : 'cursor-pointer border-[#E6E6E6] bg-white hover:border-[#063B6D] hover:bg-[#4CDBB0]/15'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <RoleAvatar character={opt} size="lg" />
+                  <div className="flex w-full flex-col gap-0.5">
                     <p className="text-sm font-semibold text-[#063B6D]">{opt.name}</p>
-                    <span className="shrink-0 rounded bg-[#E6E6E6]/70 px-2 py-0.5 text-xs font-medium text-[#135879]">
+                    <p className="text-xs font-medium text-[#135879]">{opt.title}</p>
+                    <span className="mx-auto mt-1 rounded-full bg-ocean-tint px-2 py-0.5 text-xs font-medium text-navy-blue">
                       {CATEGORY_BADGE_LABELS[opt.category]}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-[#135879]">{opt.title}</p>
                 </button>
               );
             })}

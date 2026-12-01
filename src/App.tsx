@@ -45,6 +45,7 @@ import { GuessWinnerRoleView } from './components/GuessWinnerRoleView';
 import { GameOverView } from './components/GameOverView';
 import { ProfileSetupModal } from './components/ProfileSetupModal';
 import { InstructionsGateView } from './components/InstructionsGateView';
+import { MyRoleCard } from './components/RoleCard';
 import { getDefaultVariantFromId } from './components/PlayerAvatar';
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -1329,6 +1330,9 @@ const GameRoom: React.FC = () => {
           />
         ) : (
           <>
+            {myEntry && phase !== 'LOBBY' && phase !== 'ROLE_REVEAL' && (
+              <MyRoleCard character={myEntry.character} overboard={myEntry.status === 'overboard'} />
+            )}
             {phase === 'LOBBY' && (
               <LobbyView
                 players={connectedLobbyPlayers}
