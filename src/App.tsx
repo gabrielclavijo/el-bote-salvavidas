@@ -1301,7 +1301,7 @@ const GameRoom: React.FC = () => {
   const winnerArguments = soleSurvivor ? argumentHistory[soleSurvivor.playerId] ?? [] : [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-black">
+    <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-[#14283C]">
       <Header
         roomCode={roomCode}
         phase={phase}
@@ -1501,17 +1501,17 @@ export default function App() {
           <img
             src="./brand/3is-wordmark-color.png"
             alt="3iS"
-            className="mx-auto h-[50px] w-auto object-contain"
+            className="mx-auto h-12 w-auto object-contain"
           />
           <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FD956F]/25 text-[#063B6D]">
             <Anchor className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-xl font-extrabold text-[#063B6D]">Error de conexión</h1>
-          <p className="mt-2 text-sm text-black">{initError}</p>
+          <h1 className="mt-4 text-xl font-semibold text-[#063B6D]">Error de conexión</h1>
+          <p className="mt-2 text-sm text-[#14283C]">{initError}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#063B6D] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#135879]"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl border-2 border-teal-action bg-teal-action px-5 py-2.5 text-sm font-bold text-navy-blue transition-colors duration-150 ease-out hover:border-aqua-green hover:bg-aqua-green"
           >
             <RefreshCw className="h-4 w-4" />
             <span>Reintentar</span>
@@ -1527,11 +1527,11 @@ export default function App() {
         <img
           src="./brand/3is-wordmark-color.png"
           alt="3iS — information · innovation · impact"
-          className="h-[56px] w-auto object-contain"
+          className="h-14 w-auto object-contain"
         />
-        <div className="mt-6 flex items-center gap-2.5 text-sm font-bold text-[#063B6D]">
+        <div className="mt-6 flex items-center gap-3 text-sm font-medium text-[#063B6D]">
           <Loader2 className="h-5 w-5 animate-spin text-[#41C0A6]" />
-          <span>Conectando a El Bote Salvavidas...</span>
+          <span>Conectando a El Bote Salvavidas…</span>
         </div>
       </div>
     );

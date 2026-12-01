@@ -1,0 +1,459 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Bote Salvavidas — Lobby de bienvenida | 3iS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-blue': '#063B6D',
+        'on-navy-blue': '#FFFFFF',
+        'deep-teal': '#135879',
+        'on-deep-teal': '#FFFFFF',
+        'muted-cyan': '#207685',
+        'on-muted-cyan': '#FFFFFF',
+        'aqua-green': '#41C0A6',
+        'on-aqua-green': '#063B6D',
+        'teal-action': '#4CDBB0',
+        'on-teal-action': '#063B6D',
+        'light-coral': '#FD956F',
+        'on-light-coral': '#063B6D',
+        'soft-gray': '#E6E6E6',
+        'on-soft-gray': '#000000',
+        'primary': '#063B6D',
+        'on-primary': '#FFFFFF',
+        'secondary': '#135879',
+        'on-secondary': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#000000',
+        'surface-variant': '#E6E6E6',
+        'on-surface-variant': '#063B6D',
+        'outline': '#E6E6E6',
+        'outline-active': '#207685',
+        'ocean-tint': '#D5F7FF',
+        'coral-tint': '#FFEDEA',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '48px',
+        'page-margin-mobile': '20px',
+      },
+      fontFamily: {
+        'display': ['"Montserrat"', 'sans-serif'],
+        'headline': ['"Montserrat"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes floatBoat { 0%, 100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-5px) rotate(-0.8deg); } }
+    @keyframes waveGlide { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(10px); } }
+    @keyframes avatarBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+    @keyframes handWave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(14deg); } }
+    .anim-boat { animation: floatBoat 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-wave { animation: waveGlide 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-bob { animation: avatarBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-wave-hand { animation: handWave 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom left; }
+    @media (prefers-reduced-motion: reduce) { .anim-boat, .anim-wave, .anim-bob, .anim-wave-hand { animation: none; } }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Header compartido 3iS -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <!-- Espacio reservado limpio de 50px de alto para logo horizontal 3iS -->
+        <div class="flex items-center gap-gutter-md py-1" aria-label="Espacio reservado logo 3iS">
+          <svg width="164" height="50" viewBox="0 0 164 50" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="3iS information innovation impact">
+            <rect x="1" y="1" width="162" height="48" rx="12" stroke="#E6E6E6" stroke-width="1.5" stroke-dasharray="4 4" fill="#FFFFFF"></rect>
+            <circle cx="24" cy="25" r="12" fill="#063B6D"></circle>
+            <path d="M18 25C18 21.6863 20.6863 19 24 19V31C20.6863 31 18 28.3137 18 25Z" fill="#4CDBB0"></path>
+            <text x="44" y="25" fill="#063B6D" font-family="Montserrat, sans-serif" font-weight="800" font-size="18">3iS</text>
+            <text x="44" y="38" fill="#135879" font-family="Montserrat, sans-serif" font-weight="600" font-size="7.5" letter-spacing="0.4">information · innovation · impact</text>
+          </svg>
+        </div>
+
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="document.getElementById(&#39;modal-reglas&#39;).classList.remove(&#39;hidden&#39;)" class="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-gutter-sm bg-surface text-navy-blue border-2 border-muted-cyan rounded-lg px-gutter-md py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-ocean-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="label-lg">Reglas (30s)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-page-margin py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+
+      <!-- Columna izquierda: Cabecera amigable + Ilustración vectorial del bote -->
+      <section class="lg:col-span-6 flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- COMPONENT: badge-cyan -->
+          <div>
+            <span data-component-id="badge-cyan" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs bg-muted-cyan text-on-muted-cyan rounded-full px-3 py-1 font-label text-label-sm">
+              <span data-design-text-token="label-sm">Rompehielos multijugador · 3iS</span>
+            </span>
+          </div>
+
+          <!-- COMPONENT: typography-display -->
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-navy-blue text-balance">El Bote Salvavidas</h1>
+
+          <!-- COMPONENT: typography-subtitle -->
+          <h2 data-component-id="typography-subtitle" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-deep-teal text-balance">Defiende tu lugar a bordo en menos de un minuto</h2>
+
+          <!-- COMPONENT: typography-body -->
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-left max-w-prose text-pretty">Comparte esta pantalla en tu reunión. Cada participante recibe un personaje inesperado en su celular y tiene segundos para convencer al equipo de no saltar por la borda.</p>
+        </div>
+
+        <!-- Ilustración vectorial plana, amigable y animada del bote inflable sobre olas -->
+        <div class="bg-surface border-2 border-outline rounded-lg p-gutter-md overflow-hidden">
+          <svg viewBox="0 0 600 320" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración vectorial plana y amigable de un bote salvavidas inflable con tripulantes animados sobre olas geométricas">
+            <!-- Cielo y detalles editoriales -->
+            <circle cx="516" cy="58" r="24" fill="#4CDBB0"></circle>
+            <circle cx="516" cy="58" r="34" stroke="#41C0A6" stroke-width="2.5" stroke-dasharray="6 6"></circle>
+            <rect x="64" y="48" width="64" height="18" rx="9" fill="#E6E6E6"></rect>
+            <rect x="82" y="36" width="42" height="18" rx="9" fill="#E6E6E6"></rect>
+            <rect x="210" y="34" width="48" height="14" rx="7" fill="#E6E6E6"></rect>
+            <!-- Gaviotas geométricas -->
+            <path d="M168 78C173 72 180 72 184 78C188 72 195 72 200 78" stroke="#207685" stroke-width="2.5" stroke-linecap="round"></path>
+            <path d="M412 66C416 61 422 61 425 66C428 61 434 61 438 66" stroke="#207685" stroke-width="2.5" stroke-linecap="round"></path>
+
+            <!-- Olas traseras en Aqua Green -->
+            <g class="anim-wave">
+              <path d="M-20 226C30 204 80 204 130 226C180 248 230 248 280 226C330 204 380 204 430 226C480 248 530 248 580 226C605 214 620 214 640 220V320H-20V226Z" fill="#41C0A6"></path>
+            </g>
+
+            <!-- Grupo del bote flotando -->
+            <g class="anim-boat">
+              <!-- Mástil pequeño con banderín 3iS en proa -->
+              <line x1="154" y1="118" x2="154" y2="178" stroke="#063B6D" stroke-width="4" stroke-linecap="round"></line>
+              <path d="M156 120L192 132L156 144V120Z" fill="#FD956F"></path>
+              <circle cx="154" cy="116" r="4" fill="#4CDBB0"></circle>
+
+              <!-- Tripulante 1 (Izquierda: Camila / Cleopatra con corona geométrica) -->
+              <g class="anim-bob">
+                <path d="M192 178C192 162 204 152 220 152C236 152 248 162 248 178V192H192V178Z" fill="#207685"></path>
+                <circle cx="220" cy="134" r="16" fill="#063B6D"></circle>
+                <circle cx="220" cy="134" r="12" fill="#FFFFFF"></circle>
+                <!-- Corona y flequillo -->
+                <path d="M206 128C208 120 232 120 234 128H206Z" fill="#063B6D"></path>
+                <path d="M210 120L215 112L220 118L225 112L230 120H210Z" fill="#4CDBB0"></path>
+                <circle cx="216" cy="133" r="2" fill="#063B6D"></circle>
+                <circle cx="224" cy="133" r="2" fill="#063B6D"></circle>
+                <path d="M216 139C218 142 222 142 224 139" stroke="#063B6D" stroke-width="2" stroke-linecap="round"></path>
+              </g>
+
+              <!-- Tripulante 2 (Centro: Andrés saludando con gorra de conductor) -->
+              <g class="anim-bob">
+                <path d="M270 174C270 156 284 146 302 146C320 146 334 156 334 174V192H270V174Z" fill="#4CDBB0"></path>
+                <circle cx="302" cy="124" r="15" fill="#FFFFFF" stroke="#063B6D" stroke-width="3"></circle>
+                <!-- Gorra -->
+                <path d="M286 118C286 109 294 104 302 104C310 104 318 109 318 118H286Z" fill="#063B6D"></path>
+                <rect x="284" y="116" width="38" height="5" rx="2.5" fill="#207685"></rect>
+                <!-- Gafas y sonrisa -->
+                <rect x="291" y="122" width="9" height="6" rx="2" fill="#063B6D"></rect>
+                <rect x="304" y="122" width="9" height="6" rx="2" fill="#063B6D"></rect>
+                <line x1="300" y1="125" x2="304" y2="125" stroke="#063B6D" stroke-width="2"></line>
+                <path d="M297 132C300 135 304 135 307 132" stroke="#063B6D" stroke-width="2" stroke-linecap="round"></path>
+                <!-- Brazo saludando animado -->
+                <g class="anim-wave-hand">
+                  <path d="M332 162L356 132" stroke="#063B6D" stroke-width="7" stroke-linecap="round"></path>
+                  <circle cx="358" cy="130" r="5" fill="#FFFFFF" stroke="#063B6D" stroke-width="2.5"></circle>
+                </g>
+              </g>
+
+              <!-- Tripulante 3 (Derecha: Mateo con gafas redondas) -->
+              <g class="anim-bob">
+                <path d="M358 178C358 162 370 152 386 152C402 152 414 162 414 178V192H358V178Z" fill="#063B6D"></path>
+                <circle cx="386" cy="134" r="14" fill="#FFFFFF" stroke="#207685" stroke-width="3"></circle>
+                <!-- Cabello divertido -->
+                <path d="M373 125C376 116 394 115 399 124C392 121 380 122 373 125Z" fill="#207685"></path>
+                <!-- Gafas redondas -->
+                <circle cx="380" cy="133" r="4.5" stroke="#063B6D" stroke-width="2" fill="#FFFFFF"></circle>
+                <circle cx="392" cy="133" r="4.5" stroke="#063B6D" stroke-width="2" fill="#FFFFFF"></circle>
+                <circle cx="380" cy="133" r="1.5" fill="#063B6D"></circle>
+                <circle cx="392" cy="133" r="1.5" fill="#063B6D"></circle>
+                <circle cx="386" cy="141" r="2.2" fill="#FD956F"></circle>
+              </g>
+
+              <!-- Remo de madera/teal asomando -->
+              <path d="M266 218L222 264" stroke="#063B6D" stroke-width="6" stroke-linecap="round"></path>
+              <ellipse cx="218" cy="268" rx="14" ry="7" transform="rotate(-45 218 268)" fill="#4CDBB0" stroke="#063B6D" stroke-width="3"></ellipse>
+
+              <!-- Casco del bote salvavidas inflable (más redondeado y amigable) -->
+              <rect x="114" y="176" width="372" height="64" rx="32" fill="#063B6D"></rect>
+              <rect x="128" y="186" width="344" height="44" rx="22" fill="#4CDBB0"></rect>
+              <!-- Brillo plano superior del tubo inflable -->
+              <rect x="148" y="192" width="304" height="8" rx="4" fill="#FFFFFF" opacity="0.45"></rect>
+              <!-- Costuras segmentadas -->
+              <line x1="205" y1="176" x2="205" y2="240" stroke="#063B6D" stroke-width="4"></line>
+              <line x1="300" y1="176" x2="300" y2="240" stroke="#063B6D" stroke-width="4"></line>
+              <line x1="395" y1="176" x2="395" y2="240" stroke="#063B6D" stroke-width="4"></line>
+              <!-- Cuerda salvavidas lateral -->
+              <path d="M150 220C180 232 220 232 250 220C280 232 320 232 350 220C380 232 420 232 450 220" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path>
+              <!-- Salvavidas circular colgado -->
+              <circle cx="436" cy="212" r="17" fill="#FFFFFF" stroke="#FD956F" stroke-width="6"></circle>
+              <circle cx="436" cy="212" r="6" fill="#063B6D"></circle>
+              <!-- Gotitas de salpicadura -->
+              <circle cx="102" cy="224" r="4" fill="#4CDBB0"></circle>
+              <circle cx="94" cy="214" r="3" fill="#207685"></circle>
+              <circle cx="498" cy="222" r="4" fill="#4CDBB0"></circle>
+            </g>
+
+            <!-- Olas frontales estilizadas en Muted Cyan y Aqua Green -->
+            <path d="M-10 256C40 236 90 236 140 256C190 276 240 276 290 256C340 236 390 236 440 256C490 276 540 276 590 256L620 246V320H-10V256Z" fill="#207685"></path>
+            <path d="M36 284C84 270 132 270 180 284" stroke="#4CDBB0" stroke-width="4.5" stroke-linecap="round"></path>
+            <path d="M244 290C292 276 340 276 388 290" stroke="#41C0A6" stroke-width="4.5" stroke-linecap="round"></path>
+            <path d="M442 282C490 268 538 268 586 282" stroke="#4CDBB0" stroke-width="4.5" stroke-linecap="round"></path>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Columna derecha: Tarjeta central de configuración de sala -->
+      <section class="lg:col-span-6">
+        <div class="bg-surface border-2 border-muted-cyan rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+
+          <!-- Código de sala + Copiar enlace -->
+          <div class="bg-soft-gray rounded-lg p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-deep-teal" data-design-text-token="label-sm">Código para unirse</span>
+              <span class="font-display text-headline-lg text-navy-blue tabular-nums" data-design-text-token="headline-lg">SALA: BOTE-42</span>
+            </div>
+
+            <!-- COMPONENT: button-with-icon -->
+            <button id="btn-copy-link" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="copyRoomLink()" class="inline-flex items-center justify-center gap-gutter-sm bg-surface text-navy-blue border-2 border-muted-cyan rounded-lg px-gutter-md py-2.5 font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-ocean-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+              <span id="copy-label" data-design-text-token="label-lg">Copiar enlace</span>
+            </button>
+          </div>
+
+          <!-- Selector de mazo en píldoras -->
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-navy-blue" data-design-text-token="title-md">Mazo de personajes</h3>
+            <div class="flex flex-wrap gap-gutter-sm" role="radiogroup" aria-label="Selector de mazo">
+              <button type="button" onclick="selectDeck(this)" class="deck-pill rounded-full px-4 py-2 border-2 border-outline bg-surface text-navy-blue font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-muted-cyan">
+                <span data-design-text-token="label-lg">Históricos</span>
+              </button>
+              <button type="button" onclick="selectDeck(this)" class="deck-pill rounded-full px-4 py-2 border-2 border-outline bg-surface text-navy-blue font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-muted-cyan">
+                <span data-design-text-token="label-lg">Ficción</span>
+              </button>
+              <button type="button" onclick="selectDeck(this)" class="deck-pill rounded-full px-4 py-2 border-2 border-outline bg-surface text-navy-blue font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-muted-cyan">
+                <span data-design-text-token="label-lg">Roles de Oficina</span>
+              </button>
+              <button type="button" onclick="selectDeck(this)" class="deck-pill rounded-full px-4 py-2 border-2 border-navy-blue bg-navy-blue text-on-navy-blue font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Cultura Colombiana</span>
+              </button>
+              <button type="button" onclick="selectDeck(this)" class="deck-pill rounded-full px-4 py-2 border-2 border-outline bg-surface text-navy-blue font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-muted-cyan">
+                <span data-design-text-token="label-lg">Mixto</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Selector de tiempo -->
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-navy-blue" data-design-text-token="title-md">Tiempo por discurso</h3>
+            <div class="grid grid-cols-3 gap-gutter-sm" role="radiogroup" aria-label="Selector de tiempo">
+              <button type="button" onclick="selectTime(this)" class="time-pill rounded-full py-2.5 px-4 border-2 border-navy-blue bg-navy-blue text-on-navy-blue font-label text-label-lg tabular-nums transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">30s</span>
+              </button>
+              <button type="button" onclick="selectTime(this)" class="time-pill rounded-full py-2.5 px-4 border-2 border-outline bg-surface text-navy-blue font-label text-label-lg tabular-nums transition-colors duration-state-change ease-state-change hover:border-muted-cyan">
+                <span data-design-text-token="label-lg">45s</span>
+              </button>
+              <button type="button" onclick="selectTime(this)" class="time-pill rounded-full py-2.5 px-4 border-2 border-outline bg-surface text-navy-blue font-label text-label-lg tabular-nums transition-colors duration-state-change ease-state-change hover:border-muted-cyan">
+                <span data-design-text-token="label-lg">60s</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista de avatares conectados -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-title-md text-navy-blue" data-design-text-token="title-md">Tripulación conectada</h3>
+              <span class="font-label text-label-sm text-muted-cyan tabular-nums" data-design-text-token="label-sm">7 listos a bordo</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
+              <!-- Avatar 1 (Andrés M.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#4CDBB0"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#063B6D"></path>
+                  <circle cx="26" cy="22" r="10" fill="#FFFFFF" stroke="#063B6D" stroke-width="2.5"></circle>
+                  <path d="M15 18C15 12 20 9 26 9C32 9 37 12 37 18H15Z" fill="#063B6D"></path>
+                  <rect x="14" y="17" width="26" height="3.5" rx="1.75" fill="#207685"></rect>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Andrés M.</span>
+              </div>
+              <!-- Avatar 2 (Camila R.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#41C0A6"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#207685"></path>
+                  <path d="M15 24C15 16 20 13 26 13C32 13 37 16 37 24V31H15V24Z" fill="#063B6D"></path>
+                  <circle cx="26" cy="22" r="9.5" fill="#FFFFFF"></circle>
+                  <path d="M19 14L23 8L26 12L29 8L33 14H19Z" fill="#4CDBB0"></path>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Camila R.</span>
+              </div>
+              <!-- Avatar 3 (Mateo V.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#207685"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#4CDBB0"></path>
+                  <circle cx="26" cy="22" r="10" fill="#FFFFFF" stroke="#063B6D" stroke-width="2.5"></circle>
+                  <circle cx="21.5" cy="22" r="4" stroke="#063B6D" stroke-width="2" fill="#FFFFFF"></circle>
+                  <circle cx="30.5" cy="22" r="4" stroke="#063B6D" stroke-width="2" fill="#FFFFFF"></circle>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Mateo V.</span>
+              </div>
+              <!-- Avatar 4 (Valentina G.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#063B6D"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#41C0A6"></path>
+                  <circle cx="26" cy="24" r="9.5" fill="#FFFFFF"></circle>
+                  <path d="M17 17C15 11 20 8 26 9C32 8 37 11 35 17H17Z" fill="#FFFFFF" stroke="#4CDBB0" stroke-width="2"></path>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Valentina G.</span>
+              </div>
+              <!-- Avatar 5 (Sofía L.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#4CDBB0"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#207685"></path>
+                  <circle cx="26" cy="22" r="10" fill="#FFFFFF" stroke="#063B6D" stroke-width="2.5"></circle>
+                  <path d="M20 27C23 25.5 29 25.5 32 27" stroke="#063B6D" stroke-width="3" stroke-linecap="round"></path>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Sofía L.</span>
+              </div>
+              <!-- Avatar 6 (Diego P.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#41C0A6"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#063B6D"></path>
+                  <circle cx="26" cy="22" r="10" fill="#FFFFFF" stroke="#063B6D" stroke-width="2.5"></circle>
+                  <path d="M16 18C20 12 32 12 36 18H16Z" fill="#FD956F"></path>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Diego P.</span>
+              </div>
+              <!-- Avatar 7 (Lucía T.) -->
+              <div class="flex items-center gap-gutter-sm bg-surface border border-outline rounded-lg p-2">
+                <svg width="36" height="36" viewBox="0 0 52 52" fill="none" aria-hidden="true" class="shrink-0 anim-bob">
+                  <circle cx="26" cy="26" r="25" fill="#207685"></circle>
+                  <path d="M12 44C12 36 18 32 26 32C34 32 40 36 40 44" fill="#FFFFFF"></path>
+                  <circle cx="26" cy="22" r="10" fill="#FFFFFF" stroke="#063B6D" stroke-width="2.5"></circle>
+                  <path d="M15 21C15 13 37 13 37 21" stroke="#4CDBB0" stroke-width="3.5" stroke-linecap="round"></path>
+                </svg>
+                <span class="font-label text-label-sm text-navy-blue whitespace-nowrap" data-design-text-token="label-sm">Lucía T.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Botón principal en Teal (#4CDBB0) con texto en Navy Blue (#063B6D) -->
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full whitespace-nowrap inline-flex items-center justify-center gap-gutter-sm bg-teal-action text-on-teal-action border-2 border-teal-action rounded-lg px-gutter-lg py-4 font-label text-title-md transition-colors duration-state-change ease-state-change hover:bg-aqua-green hover:border-aqua-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-blue">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">sailing</span>
+            <span data-design-text-token="title-md">Comenzar partida</span>
+          </button>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal de Reglas (30s) -->
+    <div id="modal-reglas" class="hidden fixed inset-0 z-50 bg-navy-blue/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="reglas-titulo">
+      <div class="bg-surface border-2 border-navy-blue rounded-lg max-w-lg w-full p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="reglas-titulo" class="font-headline text-headline-md text-navy-blue" data-design-text-token="headline-md">Reglas en 30 segundos</h2>
+          <button type="button" onclick="document.getElementById(&#39;modal-reglas&#39;).classList.add(&#39;hidden&#39;)" aria-label="Cerrar reglas" class="inline-flex items-center justify-center w-10 h-10 bg-surface text-navy-blue border-2 border-outline rounded-lg hover:border-muted-cyan">
+            <span class="material-symbols-outlined text-headline-sm">close</span>
+          </button>
+        </div>
+        <ol class="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface text-left list-decimal pl-5">
+          <li>Cada jugador recibe un personaje secreto al unirse desde su celular.</li>
+          <li>Por turnos, defiendes por qué tu personaje debe quedarse en el bote.</li>
+          <li>Todo el equipo vota quién salta por la borda. Quienes caen al agua siguen votando hasta definir al único sobreviviente.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function selectDeck(btn) {
+      document.querySelectorAll('.deck-pill').forEach(function (el) {
+        el.classList.remove('border-navy-blue', 'bg-navy-blue', 'text-on-navy-blue');
+        el.classList.add('border-outline', 'bg-surface', 'text-navy-blue');
+      });
+      btn.classList.remove('border-outline', 'bg-surface', 'text-navy-blue');
+      btn.classList.add('border-navy-blue', 'bg-navy-blue', 'text-on-navy-blue');
+    }
+
+    function selectTime(btn) {
+      document.querySelectorAll('.time-pill').forEach(function (el) {
+        el.classList.remove('border-navy-blue', 'bg-navy-blue', 'text-on-navy-blue');
+        el.classList.add('border-outline', 'bg-surface', 'text-navy-blue');
+      });
+      btn.classList.remove('border-outline', 'bg-surface', 'text-navy-blue');
+      btn.classList.add('border-navy-blue', 'bg-navy-blue', 'text-on-navy-blue');
+    }
+
+    function copyRoomLink() {
+      var label = document.getElementById('copy-label');
+      label.textContent = 'Enlace copiado';
+      setTimeout(function () {
+        label.textContent = 'Copiar enlace';
+      }, 1800);
+    }
+  </script>
+
+
+</body></html>

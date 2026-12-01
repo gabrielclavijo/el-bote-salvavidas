@@ -46,7 +46,7 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
     if (isWinner || cooldownSec > 0 || wrongAttempts.has(opt.id) || !winner) return;
 
     if (opt.id === winner.character.id) {
-      setFeedback('¡Acertaste! Registrando tu premio...');
+      setFeedback('Acertaste. Registrando tu premio…');
       onSubmitGuess(opt.id);
     } else {
       setWrongAttempts((prev) => new Set(prev).add(opt.id));
@@ -67,17 +67,17 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
   return (
     <div className="animate-fade-up mx-auto max-w-5xl space-y-6">
       {/* Winner Celebration + Countdown Header */}
-      <section className="rounded-2xl border-2 border-[#063B6D] bg-white p-6 sm:p-8">
+      <section className="rounded-2xl border border-[#063B6D] bg-white p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 rounded-md bg-[#4CDBB0]/25 px-3 py-1 text-xs font-bold tracking-wider text-[#063B6D] uppercase">
+          <div className="inline-flex items-center gap-2 rounded-md bg-[#4CDBB0]/25 px-3 py-1 text-xs font-medium text-[#063B6D]">
             <Gift className="h-4 w-4" />
-            <span>Ronda bonus · ¡Premio al primero que adivine!</span>
+            <span>Ronda extra · premio al primero que adivine</span>
           </div>
           {isUserHost && (
             <button
               type="button"
               onClick={onHostRevealNow}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#063B6D] bg-white px-4 py-2 text-xs font-bold text-[#063B6D] transition hover:bg-[#063B6D] hover:text-white sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#063B6D] bg-white px-4 py-2 text-xs font-medium text-[#063B6D] transition-colors hover:bg-[#063B6D] hover:text-white sm:text-sm"
             >
               <Eye className="h-4 w-4" />
               <span>Revelar rol y terminar</span>
@@ -105,14 +105,14 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
               ringClassName="border-[#063B6D]"
             />
             <div className="min-w-0 flex-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#207685] uppercase">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#207685]">
                 <Award className="h-4 w-4 text-[#063B6D]" />
-                <span>¡Ganador del bote salvavidas!</span>
+                <span>Ganador del bote salvavidas</span>
               </div>
-              <h1 className="mt-1 text-2xl font-extrabold text-[#063B6D] sm:text-3xl">
-                ¡{winner.name} es el último sobreviviente!
+              <h1 className="mt-1 text-2xl font-semibold text-[#063B6D] sm:text-3xl">
+                {winner.name} es el último sobreviviente
               </h1>
-              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-[#063B6D] px-3 py-1 text-xs font-bold text-white">
+              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-[#063B6D] px-3 py-1 text-xs font-medium text-white">
                 <Lock className="h-3.5 w-3.5 text-[#4CDBB0]" />
                 {isWinner
                   ? `Tu rol secreto: ${winner.character.name} (solo tú lo ves)`
@@ -125,14 +125,14 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
         {/* Clues: Winner's written arguments during the game */}
         {winnerArguments.length > 0 && (
           <div className="mt-5 text-left">
-            <p className="mb-2 text-xs font-bold tracking-wider text-[#135879] uppercase">
+            <p className="mb-2 text-xs font-medium text-[#135879]">
               Pistas · Argumentos que escribió {winner?.name} durante la partida
             </p>
             <div className="space-y-2">
               {winnerArguments.map((arg, idx) => (
                 <blockquote
                   key={idx}
-                  className="rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] px-4 py-2.5 text-xs leading-relaxed font-medium text-black sm:text-sm"
+                  className="rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] px-4 py-2.5 text-xs leading-relaxed font-medium text-[#14283C] sm:text-sm"
                 >
                   <strong className="text-[#063B6D]">Ronda {idx + 1}:</strong> “{arg}”
                 </blockquote>
@@ -148,10 +148,10 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#063B6D] text-[#4CDBB0]">
             <Sparkles className="h-7 w-7" />
           </div>
-          <h2 className="mt-4 text-xl font-extrabold text-[#063B6D]">
-            ¡Felicidades! Lograste quedarte en el bote
+          <h2 className="mt-4 text-xl font-semibold text-[#063B6D]">
+            Te quedaste en el bote
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-black">
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#14283C]">
             Ahora los demás jugadores están compitiendo por ser el primero en adivinar que tu
             personaje secreto era <strong className="text-[#063B6D]">{winner?.character.name}</strong>.
           </p>
@@ -160,8 +160,8 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
         <section className="rounded-2xl border border-[#E6E6E6] bg-white p-6 text-left sm:p-7">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-lg font-extrabold text-[#063B6D]">
-                ¡Toca el personaje que crees que era {winner?.name}!
+              <h2 className="text-lg font-semibold text-[#063B6D]">
+                Toca el personaje que crees que era {winner?.name}
               </h2>
               <p className="mt-0.5 text-xs font-medium text-[#135879]">
                 El primero en acertar gana el premio especial. Si fallas, esperarás 3 segundos para
@@ -175,15 +175,16 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
                 type="text"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filtrar personaje..."
-                className="w-full rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] py-2 pr-3 pl-9 text-xs font-semibold text-black outline-none focus:border-[#063B6D] focus:bg-white"
+                placeholder="Filtrar personaje"
+                aria-label="Filtrar personajes"
+                className="w-full rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] py-2 pr-3 pl-9 text-xs font-medium text-[#14283C] outline-none focus:border-[#063B6D] focus:bg-white"
               />
             </div>
           </div>
 
           {feedback && (
             <div
-              className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-bold sm:text-sm ${
+              className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-medium sm:text-sm ${
                 cooldownSec > 0
                   ? 'border-[#FD956F] bg-[#FD956F]/20 text-[#063B6D]'
                   : 'border-[#41C0A6] bg-[#4CDBB0]/25 text-[#063B6D]'
@@ -193,7 +194,7 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
             </div>
           )}
 
-          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filteredOptions.map((opt) => {
               const isEliminatedGuess = wrongAttempts.has(opt.id);
               const isDisabled = isEliminatedGuess || cooldownSec > 0;
@@ -204,7 +205,7 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
                   type="button"
                   disabled={isDisabled}
                   onClick={() => handlePickOption(opt)}
-                  className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
+                  className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-colors ${
                     isEliminatedGuess
                       ? 'cursor-not-allowed border-[#E6E6E6] bg-[#F7F9FA] opacity-45 line-through'
                       : cooldownSec > 0
@@ -213,8 +214,8 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-extrabold text-[#063B6D]">{opt.name}</p>
-                    <span className="shrink-0 rounded bg-[#E6E6E6]/70 px-2 py-0.5 text-[10px] font-bold text-[#135879]">
+                    <p className="text-sm font-semibold text-[#063B6D]">{opt.name}</p>
+                    <span className="shrink-0 rounded bg-[#E6E6E6]/70 px-2 py-0.5 text-xs font-medium text-[#135879]">
                       {CATEGORY_BADGE_LABELS[opt.category]}
                     </span>
                   </div>

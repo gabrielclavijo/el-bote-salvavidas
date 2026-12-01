@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+/* Tokens del diseño Stitch (design_app/code.html) */
+@theme {
+  --color-navy-blue: #063B6D;
+  --color-deep-teal: #135879;
+  --color-muted-cyan: #207685;
+  --color-aqua-green: #41C0A6;
+  --color-teal-action: #4CDBB0;
+  --color-light-coral: #FD956F;
+  --color-soft-gray: #E6E6E6;
+  --color-ocean-tint: #D5F7FF;
+  --color-coral-tint: #FFEDEA;
+
+  --text-display-lg: 44px;
+  --text-display-lg--line-height: 52px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 800;
+  --text-display-lg-mobile: 30px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 800;
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 40px;
+  --text-headline-lg--font-weight: 800;
+  --text-headline-md: 22px;
+  --text-headline-md--line-height: 30px;
+  --text-headline-md--font-weight: 700;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--font-weight: 700;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 700;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 700;
+}
+
 @layer base {
   :root {
     --font-sans: 'Montserrat', Arial, Helvetica, sans-serif;
@@ -23,7 +62,7 @@
 
   body {
     background-color: #F7F9FA;
-    color: #000000;
+    color: #14283C;
   }
 
   h1,
@@ -34,29 +73,16 @@
   }
 }
 
-@keyframes gentle-bob {
-  0%, 100% {
-    transform: translateY(0px);
+@layer base {
+  :focus-visible {
+    outline: 2px solid #063B6D;
+    outline-offset: 2px;
   }
-  50% {
-    transform: translateY(-3px);
-  }
-}
 
-@keyframes wave-surge {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0;
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(6, 59, 109, 0.18);
   }
 }
 
@@ -73,25 +99,13 @@
 
 @keyframes timer-blink {
   0%, 100% {
-    opacity: 1;
-    transform: scale(1);
     background-color: #FD956F;
     border-color: #063B6D;
   }
   50% {
-    opacity: 0.72;
-    transform: scale(1.04);
     background-color: #FFE4D9;
     border-color: #FD956F;
   }
-}
-
-.animate-gentle-bob {
-  animation: gentle-bob 4.5s ease-in-out infinite;
-}
-
-.animate-wave-surge {
-  animation: wave-surge 1.8s ease-in-out infinite;
 }
 
 .animate-fade-up {
@@ -99,5 +113,38 @@
 }
 
 .animate-timer-blink {
-  animation: timer-blink 0.85s ease-in-out infinite;
+  animation: timer-blink 1s ease-in-out infinite;
+}
+
+/* Animaciones del diseño Stitch */
+@keyframes floatBoat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(-0.8deg); }
+}
+@keyframes waveGlide {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(10px); }
+}
+@keyframes avatarBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes handWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(14deg); }
+}
+.anim-boat { animation: floatBoat 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-wave { animation: waveGlide 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-bob { animation: avatarBob 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-wave-hand { animation: handWave 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom left; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-boat,
+  .anim-wave,
+  .anim-bob,
+  .anim-wave-hand,
+  .animate-fade-up,
+  .animate-timer-blink {
+    animation: none;
+  }
 }

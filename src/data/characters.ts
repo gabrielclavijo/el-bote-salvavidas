@@ -6,15 +6,15 @@ export const DECK_LABELS: Record<DeckOption, { label: string; description: strin
     description: 'Combina historia, cultura pop y roles de oficina.',
   },
   historical: {
-    label: 'Figuras Históricas',
+    label: 'Figuras históricas',
     description: 'Genios, líderes y celebridades del pasado.',
   },
   fiction: {
-    label: 'Ficción y Cultura Pop',
+    label: 'Ficción y cultura pop',
     description: 'Héroes, villanos y personajes icónicos.',
   },
   office: {
-    label: 'Roles de Oficina',
+    label: 'Roles de oficina',
     description: 'Arquetipos del día a día laboral y videollamadas.',
   },
 };

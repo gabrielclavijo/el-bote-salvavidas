@@ -1,18 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Check,
-  Clock,
-  Copy,
-  Crown,
-  Edit3,
-  Layers,
-  Lock,
-  PenLine,
-  Play,
-  Sliders,
-  Timer,
-  Users,
-} from 'lucide-react';
+import { Check, Copy, Crown, Edit3, Sailboat } from 'lucide-react';
 import {
   BoatLimitOption,
   DeckOption,
@@ -23,6 +10,7 @@ import {
 } from '../types/game';
 import { DECK_LABELS } from '../data/characters';
 import { PlayerAvatar } from './PlayerAvatar';
+import { LobbyBoatIllustration } from './LobbyBoatIllustration';
 
 export interface ConnectedLobbyPlayer {
   id: string;
@@ -45,7 +33,7 @@ interface LobbyViewProps {
   onEditMyProfile: () => void;
 }
 
-const DECK_OPTIONS: DeckOption[] = ['mixed', 'historical', 'fiction', 'office'];
+const DECK_OPTIONS: DeckOption[] = ['historical', 'fiction', 'office', 'mixed'];
 const WRITE_OPTIONS: WriteDurationOption[] = [30, 45, 60];
 const VALIDATE_OPTIONS: ValidateDurationOption[] = [15, 20, 30];
 const BOAT_LIMIT_OPTIONS: { value: BoatLimitOption; label: string }[] = [
@@ -53,6 +41,59 @@ const BOAT_LIMIT_OPTIONS: { value: BoatLimitOption; label: string }[] = [
   { value: 10, label: '10 min' },
   { value: 15, label: '15 min' },
 ];
+
+const pillClass = (selected: boolean) =>
+  `rounded-full border-2 px-4 py-2 text-label-lg tabular-nums transition-colors duration-150 ease-out ${
+    selected
+      ? 'border-navy-blue bg-navy-blue text-white'
+      : 'border-soft-gray bg-white text-navy-blue hover:border-muted-cyan'
+  }`;
+
+interface PillGroupProps<T extends string | number> {
+  title: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  columns?: boolean;
+  hint?: string;
+}
+
+function PillGroup<T extends string | number>({
+  title,
+  options,
+  value,
+  onChange,
+  columns = false,
+  hint,
+}: PillGroupProps<T>) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-title-md text-navy-blue">{title}</h3>
+      <div
+        className={columns ? 'grid grid-cols-3 gap-2' : 'flex flex-wrap gap-2'}
+        role="radiogroup"
+        aria-label={title}
+      >
+        {options.map((opt) => {
+          const selected = opt.value === value;
+          return (
+            <button
+              key={String(opt.value)}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onChange(opt.value)}
+              className={pillClass(selected)}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      {hint && <p className="text-xs leading-relaxed text-deep-teal">{hint}</p>}
+    </div>
+  );
+}
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   players,
@@ -70,8 +111,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
     } catch {
       const input = document.createElement('input');
       input.value = window.location.href;
@@ -79,343 +118,202 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       input.select();
       document.execCommand('copy');
       document.body.removeChild(input);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   const readyPlayers = players.filter((p) => p.joined && p.acceptedRules);
   const canStart = readyPlayers.length >= 2;
 
   return (
-    <div className="animate-fade-up mx-auto max-w-6xl space-y-6">
-      {/* Top Room Banner */}
-      <div className="rounded-2xl border border-[#E6E6E6] bg-white p-6 sm:p-7">
-        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
-          <div className="max-w-xl text-left">
-            <span className="inline-flex items-center rounded-md bg-[#4CDBB0]/25 px-3 py-1 text-xs font-bold tracking-wide text-[#063B6D] uppercase">
-              Paso 3 de 3 · {isUserHost ? 'Iniciar partida (Administrador)' : 'Sala lista'}
+    <div className="animate-fade-up mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 lg:grid-cols-12">
+      {/* Columna izquierda: presentación + ilustración */}
+      <section className="flex flex-col gap-6 text-left lg:col-span-6">
+        <div className="flex flex-col gap-2">
+          <div>
+            <span className="inline-flex items-center rounded-full bg-muted-cyan px-3 py-1 text-label-sm text-white">
+              Rompehielos multijugador · 3iS
             </span>
-            <h1 className="mt-2.5 text-2xl font-extrabold text-[#063B6D] sm:text-3xl">
-              {isUserHost
-                ? 'Todo listo para zarpar'
-                : 'Esperando a que el administrador inicie el juego'}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-black">
-              {isUserHost
-                ? 'Cuando inicies la partida, el sistema asignará automáticamente un rol secreto a cada participante.'
-                : 'En cuanto el administrador inicie la partida, recibirás automáticamente tu rol secreto (solo tú podrás verlo).'}
-            </p>
           </div>
+          <h1 className="text-display-lg-mobile text-balance text-navy-blue sm:text-display-lg">
+            El Bote Salvavidas
+          </h1>
+          <h2 className="text-headline-md text-balance text-deep-teal">
+            Defiende tu lugar a bordo en menos de un minuto
+          </h2>
+          <p className="max-w-prose text-body-lg text-pretty text-[#14283C]">
+            {isUserHost
+              ? 'Comparte esta pantalla en tu reunión. Cada participante recibe un personaje secreto en su celular y tiene segundos para convencer al equipo de no caer al agua.'
+              : 'Ya estás en la sala. Cuando el administrador inicie la partida recibirás un personaje secreto que solo tú podrás ver.'}
+          </p>
+        </div>
 
-          <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row md:flex-col">
-            {roomCode && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] px-4 py-2.5">
-                <span className="text-xs font-semibold text-[#135879]">Código de sala</span>
-                <span className="text-base font-extrabold tracking-widest text-[#063B6D]">
-                  {roomCode}
-                </span>
-              </div>
-            )}
+        <div className="overflow-hidden rounded-2xl border-2 border-soft-gray bg-[#F4F7FA]">
+          <LobbyBoatIllustration className="block h-auto w-full" />
+        </div>
+      </section>
+
+      {/* Columna derecha: tarjeta de sala */}
+      <section className="lg:col-span-6">
+        <div className="flex flex-col gap-6 rounded-2xl border-2 border-muted-cyan bg-white p-6 sm:p-8">
+          {/* Código de sala + copiar enlace */}
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-soft-gray p-4">
+            <div className="flex flex-col gap-1 text-left">
+              <span className="text-label-sm text-deep-teal">Código para unirse</span>
+              <span className="text-headline-lg text-navy-blue tabular-nums">
+                Sala {roomCode ?? '—'}
+              </span>
+            </div>
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#063B6D] bg-white px-5 py-2.5 text-sm font-bold text-[#063B6D] transition hover:bg-[#063B6D] hover:text-white"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-muted-cyan bg-white px-4 py-2.5 text-label-lg text-navy-blue transition-colors duration-150 ease-out hover:bg-ocean-tint"
             >
               {copied ? (
-                <>
-                  <Check className="h-4 w-4 text-[#41C0A6]" />
-                  <span>¡Enlace copiado!</span>
-                </>
+                <Check className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <>
-                  <Copy className="h-4 w-4" />
-                  <span>Copiar enlace de invitación</span>
-                </>
+                <Copy className="h-4 w-4" aria-hidden="true" />
               )}
+              <span aria-live="polite">{copied ? 'Enlace copiado' : 'Copiar enlace'}</span>
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Connected Crew */}
-        <section
-          className={`rounded-2xl border border-[#E6E6E6] bg-white p-6 ${
-            isUserHost ? 'lg:col-span-5' : 'lg:col-span-7'
-          }`}
-        >
-          <div className="flex items-center justify-between border-b border-[#E6E6E6] pb-4">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-[#063B6D]" />
-              <h2 className="text-base font-bold text-[#063B6D]">Tripulación en sala</h2>
+          {/* Configuración (solo administrador) */}
+          {isUserHost && (
+            <>
+              <PillGroup<DeckOption>
+                title="Mazo de personajes"
+                options={DECK_OPTIONS.map((d) => ({ value: d, label: DECK_LABELS[d].label }))}
+                value={settings.deck}
+                onChange={(deck) => onUpdateSettings({ ...settings, deck })}
+                hint={DECK_LABELS[settings.deck].description}
+              />
+
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <PillGroup<WriteDurationOption>
+                  title="Tiempo para escribir"
+                  options={WRITE_OPTIONS.map((s) => ({ value: s, label: `${s}s` }))}
+                  value={settings.writeDuration}
+                  onChange={(writeDuration) => onUpdateSettings({ ...settings, writeDuration })}
+                  columns
+                />
+                <PillGroup<ValidateDurationOption>
+                  title="Tiempo para votar"
+                  options={VALIDATE_OPTIONS.map((s) => ({ value: s, label: `${s}s` }))}
+                  value={settings.validateDuration}
+                  onChange={(validateDuration) =>
+                    onUpdateSettings({ ...settings, validateDuration })
+                  }
+                  columns
+                />
+              </div>
+
+              <PillGroup<BoatLimitOption>
+                title="Tiempo límite del bote"
+                options={BOAT_LIMIT_OPTIONS}
+                value={settings.boatLimitMinutes}
+                onChange={(boatLimitMinutes) =>
+                  onUpdateSettings({ ...settings, boatLimitMinutes })
+                }
+                columns
+                hint="Si llega a 00:00, el bote se hunde y pierden todos."
+              />
+            </>
+          )}
+
+          {/* Tripulación conectada */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-title-md text-navy-blue">Tripulación conectada</h3>
+              <span className="text-label-sm text-muted-cyan tabular-nums">
+                {readyPlayers.length} {readyPlayers.length === 1 ? 'listo' : 'listos'} a bordo
+              </span>
             </div>
-            <span className="rounded-md bg-[#4CDBB0] px-2.5 py-0.5 text-xs font-extrabold text-[#063B6D]">
-              {readyPlayers.length} {readyPlayers.length === 1 ? 'listo' : 'listos'}
-            </span>
-          </div>
 
-          <ul className="mt-4 space-y-2.5">
-            {players.map((player) => {
-              const isMe = player.id === myPlayerId;
-              const isPlayerHost = player.id === hostPlayerId;
-              const isReady = player.joined && player.acceptedRules;
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {players.map((player) => {
+                const isMe = player.id === myPlayerId;
+                const isPlayerHost = player.id === hostPlayerId;
+                const isReady = player.joined && player.acceptedRules;
+                const status = isPlayerHost
+                  ? 'Administrador'
+                  : isReady
+                  ? 'Listo'
+                  : player.joined
+                  ? 'Leyendo reglas…'
+                  : 'Creando perfil…';
 
-              return (
-                <li
-                  key={player.id}
-                  className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
-                    isMe
-                      ? 'border-[#207685] bg-[#F4FBF9]'
-                      : 'border-[#E6E6E6] bg-[#F7F9FA]'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <PlayerAvatar
-                      name={player.name}
-                      gender={player.gender}
-                      avatarVariant={player.avatarVariant}
-                      size="sm"
-                    />
-                    <div className="min-w-0 text-left">
-                      <p className="truncate text-sm font-bold text-[#063B6D]">
-                        {player.joined ? player.name : 'Ingresando...'}
+                return (
+                  <li
+                    key={player.id}
+                    className={`flex items-center gap-2 rounded-2xl border p-2 ${
+                      isMe ? 'border-muted-cyan bg-ocean-tint/40' : 'border-soft-gray bg-white'
+                    }`}
+                  >
+                    <span className="anim-bob shrink-0">
+                      <PlayerAvatar
+                        name={player.name}
+                        gender={player.gender}
+                        avatarVariant={player.avatarVariant}
+                        size="sm"
+                      />
+                    </span>
+                    <div className="min-w-0 flex-1 text-left">
+                      <p className="flex items-center gap-1 truncate text-label-sm text-navy-blue">
+                        <span className="truncate">{player.joined ? player.name : 'Ingresando…'}</span>
+                        {isPlayerHost && (
+                          <Crown
+                            className="h-3.5 w-3.5 shrink-0 text-muted-cyan"
+                            aria-label="Administrador de la partida"
+                          />
+                        )}
                       </p>
-                      <p className="text-xs font-medium text-[#135879]">
-                        {isPlayerHost
-                          ? 'Administrador · Listo'
-                          : isReady
-                          ? 'Instrucciones aceptadas · Listo'
-                          : player.joined
-                          ? 'Leyendo instrucciones...'
-                          : 'Creando perfil...'}
-                      </p>
+                      <p className="text-xs text-deep-teal">{status}</p>
                     </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1.5">
                     {isMe && (
                       <button
                         type="button"
                         onClick={onEditMyProfile}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#207685] bg-white px-2 py-1 text-[11px] font-bold text-[#063B6D] transition hover:bg-[#4CDBB0]/20"
-                        title="Cambiar tu nombre o avatar"
+                        className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-xl border-2 border-soft-gray bg-white px-2.5 py-1 text-label-sm text-navy-blue transition-colors hover:border-muted-cyan"
+                        aria-label="Editar tu nombre o avatar"
                       >
-                        <Edit3 className="h-3 w-3" />
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Editar</span>
                       </button>
                     )}
-                    {isPlayerHost && (
-                      <span
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#063B6D] text-[#4CDBB0]"
-                        title="Administrador de la partida"
-                      >
-                        <Crown className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
 
-          {isUserHost && !canStart && (
-            <div className="mt-4 rounded-xl border border-[#207685]/40 bg-[#F4FBF9] p-3.5 text-left text-xs leading-relaxed text-black">
-              Se necesitan al menos <strong className="text-[#063B6D]">2 jugadores listos</strong>{' '}
-              (que hayan ingresado y aceptado las instrucciones) para iniciar.
-            </div>
-          )}
-        </section>
-
-        {/* Right Column: ADMIN ONLY sees Configuration Panel; NON-ADMIN sees clean Ready Status */}
-        {isUserHost ? (
-          <section className="flex flex-col justify-between rounded-2xl border border-[#E6E6E6] bg-white p-6 lg:col-span-7">
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E6E6] pb-4">
-                <div className="flex items-center gap-2 text-left">
-                  <Sliders className="h-4 w-4 text-[#063B6D]" />
-                  <div>
-                    <h2 className="text-base font-bold text-[#063B6D]">
-                      Configuración de la partida
-                    </h2>
-                    <p className="text-xs font-medium text-[#135879]">
-                      Panel exclusivo del administrador (oculto para los demás jugadores).
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-md bg-[#063B6D] px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase">
-                  Solo Admin
-                </span>
-              </div>
-
-              {/* 1. Deck Selection */}
-              <div>
-                <label className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-wider text-[#063B6D] uppercase">
-                  <Layers className="h-3.5 w-3.5 text-[#063B6D]" />
-                  Mazo de personajes secretos
-                </label>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {DECK_OPTIONS.map((deckKey) => {
-                    const selected = settings.deck === deckKey;
-                    const info = DECK_LABELS[deckKey];
-                    return (
-                      <button
-                        key={deckKey}
-                        type="button"
-                        onClick={() => onUpdateSettings({ ...settings, deck: deckKey })}
-                        className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
-                          selected
-                            ? 'border-[#063B6D] bg-[#4CDBB0]/20'
-                            : 'border-[#E6E6E6] bg-white hover:border-[#207685]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-[#063B6D]">{info.label}</span>
-                          {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#063B6D]" />}
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-black">
-                          {info.description}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 2. Write Time (45s default) & Validation Time (15s default) */}
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-wider text-[#063B6D] uppercase">
-                    <PenLine className="h-3.5 w-3.5 text-[#063B6D]" />
-                    Tiempo para escribir
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {WRITE_OPTIONS.map((sec) => {
-                      const selected = settings.writeDuration === sec;
-                      return (
-                        <button
-                          key={sec}
-                          type="button"
-                          onClick={() => onUpdateSettings({ ...settings, writeDuration: sec })}
-                          className={`cursor-pointer rounded-xl border py-2.5 text-sm font-bold transition ${
-                            selected
-                              ? 'border-[#063B6D] bg-[#063B6D] text-white'
-                              : 'border-[#E6E6E6] bg-white text-[#063B6D] hover:border-[#207685]'
-                          }`}
-                        >
-                          {sec}s
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-wider text-[#063B6D] uppercase">
-                    <Clock className="h-3.5 w-3.5 text-[#063B6D]" />
-                    Tiempo para votación
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {VALIDATE_OPTIONS.map((sec) => {
-                      const selected = settings.validateDuration === sec;
-                      return (
-                        <button
-                          key={sec}
-                          type="button"
-                          onClick={() => onUpdateSettings({ ...settings, validateDuration: sec })}
-                          className={`cursor-pointer rounded-xl border py-2.5 text-sm font-bold transition ${
-                            selected
-                              ? 'border-[#063B6D] bg-[#063B6D] text-white'
-                              : 'border-[#E6E6E6] bg-white text-[#063B6D] hover:border-[#207685]'
-                          }`}
-                        >
-                          {sec}s
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Boat Global Limit */}
-              <div>
-                <label className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-wider text-[#063B6D] uppercase">
-                  <Timer className="h-3.5 w-3.5 text-[#063B6D]" />
-                  Tiempo límite global del bote (opcional)
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {BOAT_LIMIT_OPTIONS.map((opt) => {
-                    const selected = settings.boatLimitMinutes === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() =>
-                          onUpdateSettings({ ...settings, boatLimitMinutes: opt.value })
-                        }
-                        className={`cursor-pointer rounded-xl border px-2 py-2.5 text-xs font-bold transition sm:text-sm ${
-                          selected
-                            ? 'border-[#063B6D] bg-[#063B6D] text-white'
-                            : 'border-[#E6E6E6] bg-white text-[#063B6D] hover:border-[#207685]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1.5 text-[11px] font-medium text-[#135879]">
-                  Si llega a 00:00, el bote se hunde y pierden todos.
-                </p>
-              </div>
-            </div>
-
-            {/* Admin Start Button */}
-            <div className="mt-8 border-t border-[#E6E6E6] pt-5">
+          {/* Acción principal */}
+          {isUserHost ? (
+            <div className="flex flex-col gap-2">
               <button
                 type="button"
                 disabled={!canStart}
                 onClick={onStartGame}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#063B6D] px-6 py-3.5 text-sm font-bold text-white transition hover:bg-[#135879] disabled:cursor-not-allowed disabled:bg-[#E6E6E6] disabled:text-black/45 sm:text-base"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-teal-action bg-teal-action px-6 py-4 text-title-md text-navy-blue transition-colors duration-150 ease-out hover:border-aqua-green hover:bg-aqua-green disabled:cursor-not-allowed disabled:border-soft-gray disabled:bg-soft-gray disabled:text-[#14283C]/55"
               >
-                <Play className="h-4 w-4 fill-current" />
-                <span>
-                  {canStart
-                    ? `Iniciar partida y asignar roles secretos (${readyPlayers.length})`
-                    : 'Esperando al menos 2 jugadores listos...'}
-                </span>
+                <Sailboat className="h-5 w-5" aria-hidden="true" />
+                <span>Comenzar partida</span>
               </button>
+              {!canStart && (
+                <p className="text-center text-xs text-deep-teal">
+                  Se necesitan al menos 2 jugadores listos para zarpar
+                </p>
+              )}
             </div>
-          </section>
-        ) : (
-          <section className="flex flex-col justify-between rounded-2xl border border-[#41C0A6] bg-[#F4FBF9] p-6 lg:col-span-5">
-            <div className="space-y-4 text-left">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#063B6D] text-[#4CDBB0]">
-                <Lock className="h-6 w-6" />
-              </div>
-              <h2 className="text-xl font-extrabold text-[#063B6D]">
-                ¡Ya estás listo para jugar!
-              </h2>
-              <p className="text-sm leading-relaxed text-black">
-                En cuanto el administrador inicie la partida, el sistema te asignará{' '}
-                <strong className="text-[#063B6D]">automáticamente un rol secreto</strong> que solo
-                tú podrás ver.
-              </p>
-              <div className="rounded-xl border border-[#E6E6E6] bg-white p-4 text-xs leading-relaxed text-[#135879]">
-                Recuerda: defiende tu lugar sin decir tu rol directamente. Si necesitas repasar las
-                reglas, usa el botón <strong className="text-[#063B6D]">Reglas (30s)</strong> en la
-                parte superior.
-              </div>
+          ) : (
+            <div className="flex items-center justify-center gap-3 rounded-2xl border-2 border-soft-gray bg-white px-4 py-4 text-label-lg text-navy-blue">
+              <span className="h-2.5 w-2.5 rounded-full bg-teal-action" aria-hidden="true" />
+              <span>Esperando a que el administrador inicie la partida</span>
             </div>
-
-            <div className="mt-6 flex items-center justify-center gap-2.5 rounded-xl border border-[#063B6D] bg-white px-4 py-3.5 text-sm font-bold text-[#063B6D]">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#4CDBB0]" />
-              <span>Esperando inicio del administrador...</span>
-            </div>
-          </section>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 };

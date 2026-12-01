@@ -31,10 +31,10 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
   return (
     <div className="space-y-5">
       {/* Minimalist Flat 3iS Inflatable Lifeboat Container */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#41C0A6]/45 bg-[#ECF9F6] px-3 py-6 sm:px-6 sm:py-7">
+      <div className="relative overflow-hidden rounded-2xl border border-[#063B6D]/10 bg-[#F1FAF8] px-4 py-6 sm:px-6 sm:py-8">
         {/* Flat Geometric Water Lines */}
         <svg
-          className="pointer-events-none absolute inset-x-0 top-2.5 h-6 w-full text-[#41C0A6]/45"
+          className="pointer-events-none absolute inset-x-0 top-3 h-6 w-full text-[#41C0A6]/40"
           viewBox="0 0 800 24"
           fill="none"
           preserveAspectRatio="none"
@@ -47,31 +47,37 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
             strokeLinecap="round"
           />
         </svg>
+        {/* Waterline: the boat sits in the water */}
         <svg
-          className="pointer-events-none absolute inset-x-0 bottom-2.5 h-6 w-full text-[#41C0A6]/45"
-          viewBox="0 0 800 24"
-          fill="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 w-full"
+          viewBox="0 0 800 120"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
           <path
-            d="M0 12 Q 60 21, 120 12 T 240 12 T 360 12 T 480 12 T 600 12 T 720 12 T 800 12"
-            stroke="currentColor"
+            d="M0 16 Q 60 4, 120 16 T 240 16 T 360 16 T 480 16 T 600 16 T 720 16 T 840 16 V 120 H 0 Z"
+            fill="#41C0A6"
+            fillOpacity="0.16"
+          />
+          <path
+            d="M0 16 Q 60 4, 120 16 T 240 16 T 360 16 T 480 16 T 600 16 T 720 16 T 840 16"
+            stroke="#41C0A6"
+            strokeOpacity="0.6"
             strokeWidth="1.5"
-            strokeLinecap="round"
+            fill="none"
           />
         </svg>
 
         {/* Boat Header */}
         <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2 px-2">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-[#207685]/30 bg-white px-3 py-1.5 text-xs font-bold text-[#063B6D]">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[#207685]/30 bg-white px-3 py-1.5 text-xs font-medium text-[#063B6D]">
             <Anchor className="h-3.5 w-3.5 text-[#063B6D]" />
             <span>A bordo del bote</span>
-            <span className="rounded bg-[#4CDBB0] px-2 py-0.5 text-[11px] font-extrabold text-[#063B6D]">
+            <span className="rounded bg-[#4CDBB0] px-2 py-0.5 text-xs font-semibold text-[#063B6D]">
               {aliveEntries.length}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#135879]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#135879]">
             <Lock className="h-3.5 w-3.5 text-[#207685]" />
             Roles ocultos hasta el final
           </span>
@@ -79,7 +85,7 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
 
         {/* Minimalist SVG Inflatable Hull Frame */}
         <div className="relative mx-auto max-w-5xl">
-          <div className="animate-gentle-bob relative rounded-[2.2rem] border-[6px] border-[#063B6D] bg-white p-4 sm:rounded-[2.8rem] sm:border-[8px] sm:p-6">
+          <div className="relative rounded-[28px] border-4 border-[#063B6D] bg-white p-4 shadow-[0_8px_24px_-12px_rgba(6,59,109,0.35)] sm:rounded-[32px] sm:p-5">
             <svg
               className="pointer-events-none absolute inset-0 h-full w-full"
               viewBox="0 0 1000 400"
@@ -92,7 +98,7 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                 y="10"
                 width="980"
                 height="380"
-                rx="44"
+                rx="36"
                 stroke="#E6E6E6"
                 strokeWidth="2"
                 strokeDasharray="10 8"
@@ -129,7 +135,7 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                 return (
                   <div
                     key={entry.playerId}
-                    className={`relative flex flex-col justify-between rounded-xl border p-3.5 text-left transition-colors sm:p-4 ${
+                    className={`relative flex flex-col justify-between rounded-xl border p-4 text-left transition-colors sm:p-4 ${
                       isSpeaking
                         ? 'border-[#063B6D] bg-[#4CDBB0]/15'
                         : isHighlighted
@@ -139,8 +145,8 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                         : 'border-[#E6E6E6] bg-white'
                     } ${isDisconnected ? 'opacity-55' : ''}`}
                   >
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <PlayerAvatar
                           name={entry.name}
                           gender={entry.gender}
@@ -150,21 +156,21 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="truncate text-sm font-bold text-[#063B6D]">
+                            <p className="truncate text-sm font-medium text-[#063B6D]">
                               {entry.name}
                             </p>
                             {isMe && (
-                              <span className="shrink-0 rounded bg-[#063B6D] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                              <span className="shrink-0 rounded bg-[#063B6D] px-1.5 py-0.5 text-xs font-medium text-white">
                                 Tú
                               </span>
                             )}
                           </div>
                           {showRole ? (
-                            <p className="truncate text-xs font-bold text-[#207685]">
+                            <p className="truncate text-xs font-medium text-[#207685]">
                               {entry.character.name}
                             </p>
                           ) : (
-                            <p className="inline-flex items-center gap-1 truncate text-xs font-semibold text-[#135879]">
+                            <p className="inline-flex items-center gap-1 truncate text-xs font-medium text-[#135879]">
                               <Lock className="h-3 w-3 shrink-0 text-[#207685]" />
                               Rol secreto
                             </p>
@@ -174,14 +180,14 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
 
                       <div className="flex shrink-0 items-center gap-1">
                         {isSpeaking && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-[#063B6D] px-2 py-0.5 text-[11px] font-bold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#063B6D] px-2 py-0.5 text-xs font-medium text-white">
                             <PenLine className="h-3 w-3" />
                             Turno
                           </span>
                         )}
                         {hasVoted && (
                           <span
-                            className="inline-flex items-center gap-1 rounded-md bg-[#4CDBB0]/30 px-2 py-0.5 text-[11px] font-bold text-[#063B6D]"
+                            className="inline-flex items-center gap-1 rounded-md bg-[#4CDBB0]/30 px-2 py-0.5 text-xs font-medium text-[#063B6D]"
                             title="Voto emitido"
                           >
                             <CheckCircle2 className="h-3 w-3" />
@@ -192,13 +198,13 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                     </div>
 
                     {!compact && (
-                      <div className="mt-3 border-t border-[#E6E6E6] pt-2.5">
+                      <div className="mt-3 border-t border-[#E6E6E6] pt-3">
                         {showRole ? (
                           <>
-                            <span className="text-[11px] font-semibold text-[#135879]">
+                            <span className="text-xs font-medium text-[#135879]">
                               {entry.character.title} (solo visible para ti)
                             </span>
-                            <p className="mt-1 text-xs leading-relaxed text-black">
+                            <p className="mt-1 text-xs leading-relaxed text-[#14283C]">
                               “{entry.character.ability}”
                             </p>
                           </>
@@ -211,7 +217,7 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                     )}
 
                     {isDisconnected && (
-                      <p className="mt-2 text-[11px] font-semibold text-[#135879]">
+                      <p className="mt-2 text-xs font-medium text-[#135879]">
                         Desconectado
                       </p>
                     )}
@@ -231,10 +237,10 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#41C0A6]/20 text-[#063B6D]">
                 <Waves className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-bold text-[#063B6D]">
+              <h3 className="text-sm font-medium text-[#063B6D]">
                 En el agua (siguen votando)
               </h3>
-              <span className="rounded bg-[#41C0A6]/25 px-2 py-0.5 text-xs font-bold text-[#063B6D]">
+              <span className="rounded bg-[#41C0A6]/25 px-2 py-0.5 text-xs font-medium text-[#063B6D]">
                 {overboardEntries.length}
               </span>
             </div>
@@ -243,7 +249,7 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {overboardEntries.map((entry) => {
               const isMe = entry.playerId === myPlayerId;
               const hasVoted = votedPlayerIds?.has(entry.playerId) ?? false;
@@ -258,7 +264,7 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                     isDisconnected ? 'opacity-50' : ''
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     <PlayerAvatar
                       name={entry.name}
                       gender={entry.gender}
@@ -268,11 +274,11 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
                     />
                     <div className="min-w-0 text-left">
                       <div className="flex items-center gap-1.5">
-                        <p className="truncate text-sm font-semibold text-[#063B6D]">
+                        <p className="truncate text-sm font-medium text-[#063B6D]">
                           {entry.name}
                         </p>
                         {isMe && (
-                          <span className="rounded bg-[#063B6D] px-1.5 py-0.5 text-[10px] font-bold text-white uppercase">
+                          <span className="rounded bg-[#063B6D] px-1.5 py-0.5 text-xs font-medium text-white">
                             Tú
                           </span>
                         )}
@@ -286,12 +292,12 @@ export const LifeboatVisual: React.FC<LifeboatVisualProps> = ({
 
                   <div className="flex shrink-0 items-center gap-1.5">
                     {hasVoted ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-[#4CDBB0]/30 px-2 py-0.5 text-[11px] font-bold text-[#063B6D]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#4CDBB0]/30 px-2 py-0.5 text-xs font-medium text-[#063B6D]">
                         <CheckCircle2 className="h-3 w-3" />
                         Votó
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#41C0A6] bg-white px-2 py-0.5 text-[11px] font-bold text-[#207685]">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#41C0A6] bg-white px-2 py-0.5 text-xs font-medium text-[#207685]">
                         Sigue votando
                       </span>
                     )}

@@ -10,7 +10,7 @@ export const GUIDE_STEPS = [
     icon: Lock,
     step: 'Paso 1',
     title: 'Recibes un rol secreto (nadie más lo ve)',
-    body: 'Al iniciar el administrador la partida, el sistema te asigna automáticamente un personaje secreto. Solo tú podrás ver tu rol durante todo el juego: ¡no lo digas directamente!',
+    body: 'Al iniciar el administrador la partida, el sistema te asigna automáticamente un personaje secreto. Solo tú podrás ver tu rol durante todo el juego, no lo digas directamente.',
   },
   {
     icon: PenLine,
@@ -34,7 +34,7 @@ export const GUIDE_STEPS = [
     icon: Gift,
     step: 'Paso 5 · Premio extra',
     title: 'Adivina el rol secreto del ganador',
-    body: 'Cuando solo quede 1 ganador en el bote, todos los demás jugadores deberán adivinar cuál era su rol secreto. ¡Quien adivine primero se lleva un premio especial!',
+    body: 'Cuando solo quede 1 ganador en el bote, todos los demás jugadores deberán adivinar cuál era su rol secreto. Quien adivine primero se lleva un premio especial.',
   },
 ];
 
@@ -46,7 +46,7 @@ export const HowToPlayCard: React.FC<HowToPlayCardProps> = ({ compact = false })
         return (
           <div
             key={title}
-            className={`flex items-start gap-3.5 rounded-xl border p-4 ${
+            className={`flex items-start gap-4 rounded-xl border p-4 ${
               isPrize
                 ? 'border-[#41C0A6] bg-[#F4FBF9]'
                 : 'border-[#E6E6E6] bg-white'
@@ -62,7 +62,7 @@ export const HowToPlayCard: React.FC<HowToPlayCardProps> = ({ compact = false })
             <div className="min-w-0 text-left">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
+                  className={`rounded px-2 py-0.5 text-xs font-medium ${
                     isPrize
                       ? 'bg-[#FD956F] text-[#063B6D]'
                       : 'bg-[#063B6D] text-white'
@@ -70,14 +70,14 @@ export const HowToPlayCard: React.FC<HowToPlayCardProps> = ({ compact = false })
                 >
                   {step}
                 </span>
-                <h3 className="text-sm font-bold text-[#063B6D]">{title}</h3>
+                <h3 className="text-sm font-medium text-[#063B6D]">{title}</h3>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-black">{body}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#14283C]">{body}</p>
             </div>
           </div>
         );
       })}
-      <div className="flex items-center gap-2.5 rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] px-4 py-2.5 text-left text-xs font-semibold text-[#135879]">
+      <div className="flex items-center gap-3 rounded-xl border border-[#E6E6E6] bg-[#F7F9FA] px-4 py-2.5 text-left text-xs font-medium text-[#135879]">
         <Award className="h-4 w-4 shrink-0 text-[#063B6D]" />
         <span>
           Hay 2 formas de ganar: ser el último sobreviviente en el bote o ser el primero en

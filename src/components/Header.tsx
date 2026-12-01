@@ -52,21 +52,21 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E6E6E6] bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
         {/* Top-left Official 3iS Brand Lockup (min 50px digital height for wordmark, logomark on tight screens) */}
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
           <div className="flex shrink-0 items-center py-0.5 pr-1">
             {/* Desktop Wordmark (50px height, clear safezone) */}
             <img
               src="./brand/3is-wordmark-color.png"
               alt="3iS — information · innovation · impact"
-              className="hidden h-[50px] w-auto object-contain md:block"
+              className="hidden h-12 w-auto object-contain md:block"
             />
             {/* Mobile Logomark when horizontal space is tight */}
             <img
               src="./brand/3is-logomark-color.png"
               alt="3iS"
-              className="block h-[42px] w-auto object-contain md:hidden"
+              className="block h-10 w-auto object-contain md:hidden"
             />
           </div>
 
@@ -74,16 +74,16 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-extrabold tracking-tight text-[#063B6D] sm:text-base">
+              <span className="truncate text-sm font-semibold tracking-tight text-[#063B6D] sm:text-base">
                 El Bote Salvavidas
               </span>
               {showRoundBadge && (
-                <span className="hidden rounded-md bg-[#4CDBB0]/25 px-2.5 py-0.5 text-xs font-bold text-[#063B6D] sm:inline-flex">
+                <span className="hidden rounded-md bg-[#4CDBB0]/25 px-2.5 py-0.5 text-xs font-medium text-[#063B6D] sm:inline-flex">
                   Ronda {roundNumber}
                 </span>
               )}
             </div>
-            <p className="hidden text-[11px] font-medium text-[#207685] sm:block">
+            <p className="hidden text-xs font-medium text-[#207685] sm:block">
               Dinámica de debate en equipo
             </p>
           </div>
@@ -94,7 +94,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Optional Global Boat Countdown */}
           {boatSecondsLeft !== null && phase !== 'LOBBY' && (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold tabular-nums transition sm:px-3 sm:text-sm ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums transition-colors sm:px-3 sm:text-sm ${
                 isBoatCritical
                   ? 'border-[#FD956F] bg-[#FD956F]/25 text-[#063B6D]'
                   : 'border-[#E6E6E6] bg-[#F7F9FA] text-[#063B6D]'
@@ -103,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Timer
                 className={`h-4 w-4 ${
-                  isBoatCritical ? 'animate-pulse text-[#063B6D]' : 'text-[#207685]'
+                  isBoatCritical ? ' text-[#063B6D]' : 'text-[#207685]'
                 }`}
               />
               <span>{formatMMSS(boatSecondsLeft)}</span>
@@ -115,11 +115,11 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={handleCopyInvite}
-              className="hidden items-center gap-1.5 rounded-lg border border-[#E6E6E6] bg-white px-3 py-2 text-xs font-semibold text-[#135879] transition hover:border-[#207685] hover:text-[#063B6D] lg:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-[#E6E6E6] bg-white px-3 py-2 text-xs font-medium text-[#135879] transition-colors hover:border-[#207685] hover:text-[#063B6D] lg:inline-flex"
               title="Copiar enlace de invitación"
             >
               <span>Sala</span>
-              <span className="font-bold tracking-wider text-[#063B6D]">{roomCode}</span>
+              <span className="font-medium text-[#063B6D]">{roomCode}</span>
               {copied ? (
                 <Check className="h-3.5 w-3.5 text-[#41C0A6]" />
               ) : (
@@ -132,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E6E6E6] bg-white text-[#063B6D] transition hover:border-[#207685]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E6E6E6] bg-white text-[#063B6D] transition-colors hover:border-[#207685]"
             title={muted ? 'Activar sonidos' : 'Silenciar sonidos'}
             aria-label={muted ? 'Activar sonidos' : 'Silenciar sonidos'}
           >
@@ -143,10 +143,12 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenRules}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#063B6D] bg-white px-3 text-xs font-bold text-[#063B6D] transition hover:bg-[#063B6D] hover:text-white sm:text-sm"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-2xl border-2 border-muted-cyan bg-white px-4 text-label-lg whitespace-nowrap text-navy-blue transition-colors duration-150 ease-out hover:bg-ocean-tint"
           >
-            <BookOpen className="h-4 w-4" />
-            <span>Reglas (30s)</span>
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            <span>
+              Reglas<span className="hidden sm:inline"> (30s)</span>
+            </span>
           </button>
         </div>
       </div>

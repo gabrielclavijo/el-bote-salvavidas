@@ -32,15 +32,15 @@ export const InstructionsGateView: React.FC<InstructionsGateViewProps> = ({
               size="sm"
             />
             <div className="text-left">
-              <p className="text-xs font-bold tracking-wider text-[#207685] uppercase">
+              <p className="text-xs font-medium text-[#207685]">
                 Paso 2 de 3 · Lee las instrucciones
               </p>
-              <h1 className="text-xl font-extrabold text-[#063B6D] sm:text-2xl">
+              <h1 className="text-xl font-semibold text-[#063B6D] sm:text-2xl">
                 Hola {profile.name}, así se juega El Bote Salvavidas
               </h1>
             </div>
           </div>
-          <span className="rounded-md bg-[#4CDBB0]/25 px-3 py-1 text-xs font-bold text-[#063B6D]">
+          <span className="rounded-md bg-[#4CDBB0]/25 px-3 py-1 text-xs font-medium text-[#063B6D]">
             {isUserHost ? 'Administrador' : 'Participante'}
           </span>
         </div>
@@ -51,7 +51,7 @@ export const InstructionsGateView: React.FC<InstructionsGateViewProps> = ({
         </div>
 
         {/* Explicit Understanding Confirmation */}
-        <div className="mt-6 rounded-xl border-2 border-[#063B6D] bg-[#F4FBF9] p-4">
+        <div className="mt-6 rounded-xl border border-[#063B6D] bg-[#F4FBF9] p-4">
           <button
             type="button"
             onClick={() => setChecked((prev) => !prev)}
@@ -64,7 +64,7 @@ export const InstructionsGateView: React.FC<InstructionsGateViewProps> = ({
             ) : (
               <Square className="h-6 w-6 shrink-0 text-[#207685]" />
             )}
-            <span className="text-sm font-bold text-[#063B6D]">
+            <span className="text-sm font-medium text-[#063B6D]">
               He leído las instrucciones y entiendo cómo escribir mis argumentos, cómo votar y
               cómo ganar el premio adivinando el rol secreto del ganador.
             </span>
@@ -76,7 +76,7 @@ export const InstructionsGateView: React.FC<InstructionsGateViewProps> = ({
           <button
             type="button"
             onClick={onBackToProfile}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E6E6E6] bg-white px-4 py-3 text-sm font-bold text-[#135879] transition hover:border-[#063B6D] hover:text-[#063B6D]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E6E6E6] bg-white px-4 py-3 text-sm font-medium text-[#135879] transition-colors hover:border-[#063B6D] hover:text-[#063B6D]"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Cambiar nombre o avatar</span>
@@ -86,7 +86,7 @@ export const InstructionsGateView: React.FC<InstructionsGateViewProps> = ({
             type="button"
             disabled={!checked}
             onClick={onAccept}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#063B6D] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#135879] disabled:cursor-not-allowed disabled:bg-[#E6E6E6] disabled:text-black/45"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-teal-action bg-teal-action px-6 py-3 text-sm font-bold text-navy-blue transition-colors duration-150 ease-out hover:border-aqua-green hover:bg-aqua-green disabled:cursor-not-allowed disabled:border-soft-gray disabled:bg-soft-gray disabled:text-[#14283C]/55"
           >
             <span>Acepto y entrar a la sala</span>
             <ArrowRight className="h-4 w-4" />

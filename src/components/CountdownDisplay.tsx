@@ -21,7 +21,7 @@ export const CountdownDisplay: React.FC<CountdownDisplayProps> = ({
     totalSeconds > 0 ? Math.max(0, Math.min(100, (safeSeconds / totalSeconds) * 100)) : 0;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-left">
           <Clock
@@ -29,29 +29,31 @@ export const CountdownDisplay: React.FC<CountdownDisplayProps> = ({
               isBlinking || isExpired ? 'text-[#063B6D]' : 'text-[#207685]'
             }`}
           />
-          <span className="text-xs font-bold tracking-wider text-[#135879] uppercase sm:text-sm">
+          <span className="text-xs font-medium text-[#135879] sm:text-sm">
             {label}
           </span>
           {isBlinking && (
-            <span className="rounded-md bg-[#FD956F] px-2.5 py-0.5 text-[11px] font-extrabold text-[#063B6D] uppercase">
-              ¡Últimos segundos!
+            <span className="rounded-md bg-[#FD956F] px-2.5 py-0.5 text-xs font-semibold text-[#063B6D]">
+              Últimos segundos
             </span>
           )}
         </div>
 
         {/* Large, High-Visibility Timer Badge */}
         <div
-          className={`inline-flex min-w-[7.2rem] items-center justify-center rounded-2xl border-2 px-5 py-2 text-4xl leading-none font-extrabold tabular-nums transition-colors sm:min-w-[8.2rem] sm:px-6 sm:py-2.5 sm:text-5xl ${
+          className={`inline-flex min-w-28 items-center justify-center rounded-2xl border px-5 py-2 text-4xl leading-none font-semibold tabular-nums transition-colors sm:min-w-[8.2rem] sm:px-6 sm:py-2.5 sm:text-5xl ${
             isBlinking
               ? 'animate-timer-blink border-[#063B6D] bg-[#FD956F] text-[#063B6D]'
               : isExpired
               ? 'border-[#FD956F] bg-[#FD956F]/25 text-[#063B6D]'
               : 'border-[#063B6D] bg-[#F4FBF9] text-[#063B6D]'
           }`}
-          aria-live="polite"
+          role="timer"
+          aria-live="off"
+          aria-label={`${safeSeconds} segundos restantes`}
         >
           {safeSeconds}
-          <span className="ml-0.5 text-xl font-bold sm:text-2xl">s</span>
+          <span className="ml-0.5 text-xl font-medium sm:text-2xl">s</span>
         </div>
       </div>
 
