@@ -46,6 +46,9 @@ import { GameOverView } from './components/GameOverView';
 import { ProfileSetupModal } from './components/ProfileSetupModal';
 import { InstructionsGateView } from './components/InstructionsGateView';
 import { MyRoleCard } from './components/RoleCard';
+import { Confetti } from './components/Confetti';
+import { useWinnerCelebration } from './hooks/useWinnerCelebration';
+import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import { getDefaultVariantFromId } from './components/PlayerAvatar';
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -296,6 +299,7 @@ const GameRoom: React.FC = () => {
   );
 
   const myEntry = roster[myPlayerId];
+  const prefersReducedMotion = usePrefersReducedMotion();
   const activeParticipantId = turnOrder[currentTurnIndex] ?? null;
   const activeParticipantEntry = activeParticipantId ? roster[activeParticipantId] : undefined;
 
@@ -1299,10 +1303,19 @@ const GameRoom: React.FC = () => {
     !showStep1Profile && !localProfile.acceptedRules && phase === 'LOBBY';
 
   const prizeWinnerEntry = prizeWinnerId ? roster[prizeWinnerId] : undefined;
+  const { burstKey, clearBurst } = useWinnerCelebration(
+    phase,
+    outcome,
+    soleSurvivor?.playerId,
+    prizeWinnerId
+  );
   const winnerArguments = soleSurvivor ? argumentHistory[soleSurvivor.playerId] ?? [] : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-[#14283C]">
+      {burstKey > 0 && !prefersReducedMotion && (
+        <Confetti key={burstKey} onDone={clearBurst} />
+      )}
       <Header
         roomCode={roomCode}
         phase={phase}

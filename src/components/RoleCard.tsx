@@ -26,7 +26,7 @@ export const RoleAvatar: React.FC<{ character: Pick<Character, 'id' | 'name'>; s
   const art = getRoleAvatar(character.id);
   return (
     <div
-      className={`relative shrink-0 overflow-hidden border-2 border-navy-blue ${ROLE_AVATAR_SIZES[size]}`}
+      className={`anim-avatar-pop relative shrink-0 overflow-hidden border-2 border-navy-blue ${ROLE_AVATAR_SIZES[size]}`}
       style={{ backgroundColor: art?.bg ?? '#D5F7FF' }}
       role="img"
       aria-label={`Ilustración del rol ${character.name}`}
@@ -52,7 +52,9 @@ export const RoleCardLarge: React.FC<{
   children?: React.ReactNode;
 }> = ({ character, eyebrow, privateNote = false, children }) => (
   <article className="flex flex-col items-center gap-4 rounded-3xl border-2 border-navy-blue bg-white p-6 text-center sm:flex-row sm:items-center sm:gap-6 sm:p-8 sm:text-left">
-    <RoleAvatar character={character} size="xl" />
+    <div key={character.id} className="anim-role-flip">
+      <RoleAvatar character={character} size="xl" />
+    </div>
     <div className="flex min-w-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
         {eyebrow && (
@@ -97,7 +99,7 @@ export const MyRoleCard: React.FC<{ character: Character; overboard?: boolean }>
           <p className="inline-flex items-center gap-1.5 text-label-sm text-muted-cyan">
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Tu rol secreto · solo tú lo ves
-            {overboard && <span className="text-light-coral"> · en el agua</span>}
+            {overboard && <span className="anim-chip-in text-light-coral"> · en el agua</span>}
           </p>
           <p className="truncate text-title-md text-navy-blue">{character.name}</p>
           <p className="truncate text-sm text-deep-teal">{character.title}</p>

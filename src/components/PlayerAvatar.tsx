@@ -39,7 +39,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   ringClassName = '',
 }) => (
   <div
-    className={`relative inline-flex shrink-0 overflow-hidden rounded-full border border-[#E6E6E6] bg-white select-none ${SIZE_CLASSES[size]} ${
+    className={`anim-avatar-pop avatar-lift relative inline-flex shrink-0 overflow-hidden rounded-full border border-[#E6E6E6] bg-white select-none ${SIZE_CLASSES[size]} ${
       dimmed ? 'opacity-65 grayscale-[30%]' : ''
     } ${ringClassName}`}
     style={avatarSpriteStyle(gender, avatarVariant)}

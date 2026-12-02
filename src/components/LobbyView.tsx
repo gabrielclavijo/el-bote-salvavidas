@@ -11,6 +11,7 @@ import {
 import { DECK_LABELS } from '../data/characters';
 import { PlayerAvatar } from './PlayerAvatar';
 import { LobbyBoatIllustration } from './LobbyBoatIllustration';
+import { AnimatedCount } from './AnimatedCount';
 
 export interface ConnectedLobbyPlayer {
   id: string;
@@ -227,7 +228,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-title-md text-navy-blue">Tripulación conectada</h3>
               <span className="text-label-sm text-muted-cyan tabular-nums">
-                {readyPlayers.length} {readyPlayers.length === 1 ? 'listo' : 'listos'} a bordo
+                <AnimatedCount value={readyPlayers.length} />{' '}
+                {readyPlayers.length === 1 ? 'listo' : 'listos'} a bordo
               </span>
             </div>
 
