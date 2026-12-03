@@ -19,6 +19,7 @@ import {
   PlayerCustomProfile,
   RoleGuessPayload,
   RosterEntry,
+  SyncedRosterEntry,
   RoundResultData,
   RoundVoteTally,
   TieSubPhase,
@@ -29,6 +30,7 @@ import {
 import {
   CHARACTERS,
   drawUniqueCharacters,
+  getCharacterById,
   getCharactersByDeck,
   shuffleArray,
 } from './data/characters';
@@ -49,6 +51,12 @@ import { MyRoleCard } from './components/RoleCard';
 import { Confetti } from './components/Confetti';
 import { useWinnerCelebration } from './hooks/useWinnerCelebration';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
+import {
+  SyncedTimer,
+  createTimer,
+  timerDeadline,
+  useSyncedCountdown,
+} from './hooks/useSyncedCountdown';
 import { getDefaultVariantFromId } from './components/PlayerAvatar';
 
 const DEFAULT_SETTINGS: GameSettings = {
@@ -61,6 +69,32 @@ const DEFAULT_SETTINGS: GameSettings = {
 const GUESS_DURATION_SECONDS = 45;
 const PROFILE_STORAGE_KEY = 'lifeboat_3is_profile_v2';
 
+/**
+ * Foto de perfil de Playroom. La app usa sus propios avatares, pero si no se indica
+ * ninguna, Playroom genera para cada jugador un SVG de ~9 KB que viaja en el mensaje
+ * de sincronización de la sala; con 25 jugadores ese mensaje pasa de 120 KB y el
+ * servidor lo rechaza ("Message too long."). Con una URL corta, la foto ocupa unos bytes.
+ */
+const PLAYROOM_PROFILE_PHOTOS = ['brand/3is-logomark-color.png'];
+
+/**
+ * useMultiplayerState para valores que pueden ser null.
+ * Playroom vuelve a difundir a toda la sala un estado cuyo valor por defecto es null
+ * cada vez que el componente se dibuja (borra el null guardado y lo detecta como cambio).
+ * Por eso aquí el valor por defecto que viaja es '' y se traduce a null al leer.
+ */
+function useNullableMultiplayerState<T>(
+  key: string
+): [T | null, (value: T | null, reliable?: boolean) => void] {
+  const [raw, setRaw] = useMultiplayerState<T | ''>(key, '');
+  const value = raw === '' || raw === null || raw === undefined ? null : (raw as T);
+  const setValue = useCallback(
+    (next: T | null, reliable?: boolean) => setRaw(next === null ? '' : next, reliable),
+    [setRaw]
+  );
+  return [value, setValue];
+}
+
 let coinInitPromise: Promise<void> | null = null;
 
 function ensurePlayroomInitialized(): Promise<void> {
@@ -68,6 +102,7 @@ function ensurePlayroomInitialized(): Promise<void> {
     coinInitPromise = insertCoin({
       skipLobby: true,
       reconnectGracePeriod: 20000,
+      avatars: PLAYROOM_PROFILE_PHOTOS,
     });
   }
   return coinInitPromise;
@@ -140,7 +175,31 @@ const GameRoom: React.FC = () => {
   // Synchronized Multiplayer State Machine
   const [phase, setPhase] = useMultiplayerState<GamePhase>('phase', 'LOBBY');
   const [settings, setSettings] = useMultiplayerState<GameSettings>('settings', DEFAULT_SETTINGS);
-  const [roster, setRoster] = useMultiplayerState<Record<string, RosterEntry>>('roster', {});
+  // El roster viaja solo con el id del personaje; aquí se reconstruye con el personaje completo.
+  const [syncedRoster, setSyncedRoster] = useMultiplayerState<
+    Record<string, SyncedRosterEntry & { character?: RosterEntry['character'] }>
+  >('roster', {});
+  const roster = useMemo(() => {
+    const resolved: Record<string, RosterEntry> = {};
+    for (const [id, entry] of Object.entries(syncedRoster ?? {})) {
+      const { characterId, character: legacyCharacter, ...rest } = entry;
+      resolved[id] = {
+        ...rest,
+        character: (legacyCharacter ?? getCharacterById(characterId)) as RosterEntry['character'],
+      };
+    }
+    return resolved;
+  }, [syncedRoster]);
+  const setRoster = useCallback(
+    (next: Record<string, RosterEntry>, reliable?: boolean) => {
+      const synced: Record<string, SyncedRosterEntry> = {};
+      for (const [id, { character, ...rest }] of Object.entries(next)) {
+        synced[id] = { ...rest, characterId: character?.id ?? '' };
+      }
+      setSyncedRoster(synced, reliable);
+    },
+    [setSyncedRoster]
+  );
   const [rosterOrder, setRosterOrder] = useMultiplayerState<string[]>('rosterOrder', []);
   const [roundNumber, setRoundNumber] = useMultiplayerState<number>('roundNumber', 0);
   const [turnOrder, setTurnOrder] = useMultiplayerState<string[]>('turnOrder', []);
@@ -156,17 +215,24 @@ const GameRoom: React.FC = () => {
     'argumentHistory',
     {}
   );
-  const [phaseSecondsLeft, setPhaseSecondsLeft] = useMultiplayerState<number>('phaseSecondsLeft', 0);
-  const [boatSecondsLeft, setBoatSecondsLeft] = useMultiplayerState<number>('boatSecondsLeft', -1);
+  // Temporizadores: el anfitrión publica una vez la hora de fin y cada cliente cuenta en local.
+  const [phaseTimer, setPhaseTimer] = useNullableMultiplayerState<SyncedTimer>('phaseTimer');
+  const [boatTimer, setBoatTimer] = useNullableMultiplayerState<SyncedTimer>('boatTimer');
+  const setPhaseSecondsLeft = useCallback(
+    (seconds: number, _reliable?: boolean) => setPhaseTimer(createTimer(seconds), true),
+    [setPhaseTimer]
+  );
+  const setBoatSecondsLeft = useCallback(
+    (seconds: number, _reliable?: boolean) =>
+      setBoatTimer(seconds >= 0 ? createTimer(seconds) : null, true),
+    [setBoatTimer]
+  );
   const [tieSubPhase, setTieSubPhase] = useMultiplayerState<TieSubPhase>(
     'tieSubPhase',
     'TIE_SPEECH'
   );
   const [tiedIds, setTiedIds] = useMultiplayerState<string[]>('tiedIds', []);
-  const [roundResult, setRoundResult] = useMultiplayerState<RoundResultData | null>(
-    'roundResult',
-    null
-  );
+  const [roundResult, setRoundResult] = useNullableMultiplayerState<RoundResultData>('roundResult');
   const [eliminationHistory, setEliminationHistory] = useMultiplayerState<EliminationRecord[]>(
     'eliminationHistory',
     []
@@ -174,8 +240,13 @@ const GameRoom: React.FC = () => {
   const [guessOptions, setGuessOptions] = useMultiplayerState<GuessOption[]>('guessOptions', []);
   const [guessGameKey, setGuessGameKey] = useMultiplayerState<string>('guessGameKey', '');
   const [prizeWinnerId, setPrizeWinnerId] = useMultiplayerState<string>('prizeWinnerId', '');
-  const [outcome, setOutcome] = useMultiplayerState<GameOutcome>('outcome', null);
+  const [outcome, setOutcome] = useNullableMultiplayerState<NonNullable<GameOutcome>>('outcome');
   const [hostPlayerId, setHostPlayerId] = useMultiplayerState<string>('hostPlayerId', '');
+
+  const phaseSecondsLeft = useSyncedCountdown(phaseTimer) ?? 0;
+  // El bote se detiene al decidirse el sobreviviente (fase de adivinar) y al terminar la partida.
+  const boatSecondsLeft =
+    useSyncedCountdown(boatTimer, phase === 'GUESS_WINNER_ROLE' || phase === 'GAME_OVER') ?? -1;
 
   // Local UI state
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -981,13 +1052,14 @@ const GameRoom: React.FC = () => {
   );
 
   // ==========================================
-  // HOST 1-SECOND AUTHORITATIVE TIMER
+  // HOST AUTHORITATIVE TIMER (checks phase deadlines 4 times per second)
   // ==========================================
+  const firedTimersRef = useRef({ phase: '', boat: '' });
   const hostTickRef = useRef({
     phase,
     tieSubPhase,
-    phaseSecondsLeft,
-    boatSecondsLeft,
+    phaseTimer,
+    boatTimer,
     handleSkipReveal,
     transitionToValidateArgument,
     finishCurrentValidation,
@@ -1008,8 +1080,8 @@ const GameRoom: React.FC = () => {
   hostTickRef.current = {
     phase,
     tieSubPhase,
-    phaseSecondsLeft,
-    boatSecondsLeft,
+    phaseTimer,
+    boatTimer,
     handleSkipReveal,
     transitionToValidateArgument,
     finishCurrentValidation,
@@ -1033,18 +1105,20 @@ const GameRoom: React.FC = () => {
 
     const timer = window.setInterval(() => {
       const state = hostTickRef.current;
+      const now = Date.now();
+      const fired = firedTimersRef.current;
 
       // 1. Optional Global Boat Timer (pauses once survivor is decided during bonus guess)
-      if (state.boatSecondsLeft >= 0 && state.phase !== 'GUESS_WINNER_ROLE') {
-        const nextBoat = state.boatSecondsLeft - 1;
-        if (nextBoat <= 0) {
+      if (state.boatTimer && state.phase !== 'GUESS_WINNER_ROLE') {
+        const boatDeadline = timerDeadline(state.boatTimer);
+        if (boatDeadline !== null && now >= boatDeadline && fired.boat !== state.boatTimer.key) {
+          fired.boat = state.boatTimer.key;
           state.setBoatSecondsLeft(0, true);
           state.setOutcome('SUNK', true);
           state.setPhaseSecondsLeft(0, true);
           state.setPhase('GAME_OVER', true);
           return;
         }
-        state.setBoatSecondsLeft(nextBoat, false);
       }
 
       // 2. Phase Countdown Timer
@@ -1057,15 +1131,15 @@ const GameRoom: React.FC = () => {
         (state.phase === 'TIE_BREAKER' &&
           (state.tieSubPhase === 'TIE_SPEECH' || state.tieSubPhase === 'SUDDEN_WAVE'));
 
-      if (!isTimedPhase) return;
+      if (!isTimedPhase || !state.phaseTimer) return;
 
-      const nextSec = state.phaseSecondsLeft - 1;
-      if (nextSec > 0) {
-        state.setPhaseSecondsLeft(nextSec, false);
-        return;
-      }
+      // La fase termina cuando pasa su hora de fin, no cuando un contador compartido llega a 0.
+      const phaseDeadline = timerDeadline(state.phaseTimer);
+      if (phaseDeadline === null || now < phaseDeadline) return;
+      // Cada temporizador dispara una sola vez, aunque el estado tarde en refrescarse.
+      if (fired.phase === state.phaseTimer.key) return;
+      fired.phase = state.phaseTimer.key;
 
-      state.setPhaseSecondsLeft(0, true);
       if (state.phase === 'ROLE_REVEAL') {
         state.handleSkipReveal();
       } else if (state.phase === 'WRITE_ARGUMENT') {
@@ -1081,7 +1155,7 @@ const GameRoom: React.FC = () => {
       } else if (state.phase === 'GUESS_WINNER_ROLE') {
         state.finishGuessPhase('');
       }
-    }, 1000);
+    }, 250);
 
     return () => window.clearInterval(timer);
   }, [isUserHost, phase]);

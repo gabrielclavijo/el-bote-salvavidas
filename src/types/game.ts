@@ -66,6 +66,13 @@ export interface RosterEntry {
   eliminatedRound: number | null;
 }
 
+/**
+ * Forma en que el roster viaja por Playroom: solo el id del personaje.
+ * El personaje completo (título, habilidad, argumentos) se busca en local con
+ * getCharacterById, para que el estado compartido no crezca ~760 bytes por jugador.
+ */
+export type SyncedRosterEntry = Omit<RosterEntry, 'character'> & { characterId: string };
+
 /** Synced per-player state while writing their defense argument */
 export interface ArgumentSubmission {
   turnKey: string;

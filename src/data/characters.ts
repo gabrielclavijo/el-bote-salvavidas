@@ -548,6 +548,12 @@ const RAW_CHARACTERS: RawCharacter[] = [
 
 export const CHARACTERS: Character[] = RAW_CHARACTERS.map(makeCharacter);
 
+const CHARACTERS_BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
+
+export function getCharacterById(id: string): Character | undefined {
+  return CHARACTERS_BY_ID.get(id);
+}
+
 export function getCharactersByDeck(deck: DeckOption): Character[] {
   if (deck === 'mixed') {
     return [...CHARACTERS];
