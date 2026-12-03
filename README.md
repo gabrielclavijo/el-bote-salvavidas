@@ -18,10 +18,8 @@ npm install
 npm run dev
 ```
 
-## Publicar en vivo con GitHub Pages
+La sincronización en tiempo real usa [Playroom](https://joinplayroom.com). Para usar tu propio proyecto, crea uno en dev.joinplayroom.com y guarda su Game ID en un archivo `.env` en la raíz (no se sube al repositorio):
 
-El proyecto incluye el workflow `.github/workflows/deploy.yml`. Después de subir el código a `main`:
-
-1. Ve a **Settings → Pages** en tu repositorio de GitHub.
-2. En **Build and deployment → Source**, selecciona **GitHub Actions**.
-3. En menos de 1 minuto la aplicación quedará publicada en `https://<tu-usuario>.github.io/<nombre-del-repo>/`.
+```bash
+VITE_PLAYROOM_GAME_ID=tu-game-id
+```
