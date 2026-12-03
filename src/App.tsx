@@ -49,6 +49,7 @@ import { ProfileSetupModal } from './components/ProfileSetupModal';
 import { InstructionsGateView } from './components/InstructionsGateView';
 import { MyRoleCard } from './components/RoleCard';
 import { Confetti } from './components/Confetti';
+import { ConnectionRecovery } from './components/ConnectionRecovery';
 import { useWinnerCelebration } from './hooks/useWinnerCelebration';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import {
@@ -1628,5 +1629,10 @@ export default function App() {
     );
   }
 
-  return <GameRoom />;
+  return (
+    <>
+      <GameRoom />
+      <ConnectionRecovery />
+    </>
+  );
 }
