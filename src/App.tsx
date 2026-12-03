@@ -68,6 +68,8 @@ const DEFAULT_SETTINGS: GameSettings = {
 };
 
 const GUESS_DURATION_SECONDS = 45;
+/** Proyecto de El Bote Salvavidas en el portal de Playroom (dev.joinplayroom.com). Es público. */
+const PLAYROOM_GAME_ID = 'cPWSCLILZDuYTGjdWHyq';
 const PROFILE_STORAGE_KEY = 'lifeboat_3is_profile_v2';
 
 /**
@@ -101,6 +103,7 @@ let coinInitPromise: Promise<void> | null = null;
 function ensurePlayroomInitialized(): Promise<void> {
   if (!coinInitPromise) {
     coinInitPromise = insertCoin({
+      gameId: PLAYROOM_GAME_ID,
       skipLobby: true,
       reconnectGracePeriod: 20000,
       avatars: PLAYROOM_PROFILE_PHOTOS,
