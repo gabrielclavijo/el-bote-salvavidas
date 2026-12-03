@@ -161,6 +161,8 @@ export interface SessionTable {
   id: string;
   label: string;
   members: TableMember[];
+  /** Sala de Playroom propia de esta mesa (cada sala se juega en su propio servidor). */
+  roomCode: string;
 }
 
 export interface SessionState {

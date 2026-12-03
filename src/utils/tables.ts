@@ -23,12 +23,13 @@ export function splitIntoTables(members: TableMember[]): SessionTable[] {
   const sizes = planTableSizes(members.length);
   const pool = shuffleArray(members);
   if (sizes.length === 1) {
-    return [{ id: 's1', label: 'Sala única', members: pool }];
+    return [{ id: 's1', label: 'Sala única', members: pool, roomCode: '' }];
   }
   const tables: SessionTable[] = sizes.map((_, i) => ({
     id: `s${i + 1}`,
     label: `Sala ${i + 1}`,
     members: [],
+    roomCode: '',
   }));
   pool.forEach((m, i) => tables[i % sizes.length].members.push(m));
   return tables;

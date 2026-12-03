@@ -62,6 +62,23 @@ import {
   TournamentResultBanner,
 } from './components/SessionViews';
 import { describeTablePlan, splitIntoTables } from './utils/tables';
+import {
+  NextStep,
+  RoomAssignment,
+  WatchMessage,
+  WatchSpec,
+  clearAdminBackup,
+  clearAssignment,
+  currentRoomCode,
+  goToRoom,
+  isWatchFrame,
+  makeRoomCode,
+  readAdminBackup,
+  readAssignment,
+  saveAdminBackup,
+  saveAssignment,
+  watchUrl,
+} from './utils/rooms';
 import { useWinnerCelebration } from './hooks/useWinnerCelebration';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import {
@@ -83,8 +100,16 @@ const GUESS_DURATION_SECONDS = 45;
 const MAX_ARGUMENTS_PER_PLAYER = 3;
 /** Intervalo mínimo entre borradores del argumento enviados a la sala. */
 const DRAFT_INTERVAL_MS = 3000;
+/** Espera máxima a que lleguen los integrantes de una sala antes de empezar. */
+const MEMBER_WAIT_MS = 12_000;
 /** Segundos entre el fin de la última sala y el inicio automático de la final. */
 const FINAL_AUTO_START_MS = 15_000;
+/**
+ * El panel del administrador entra a cada sala unos segundos después que los jugadores, para que
+ * el anfitrión de Playroom de la sala sea un jugador de esa sala. Así, si la pestaña del
+ * administrador se traba o recarga, las salas siguen jugando sin él.
+ */
+const WATCH_JOIN_DELAY_MS = 9_000;
 const PROFILE_STORAGE_KEY = 'lifeboat_3is_profile_v2';
 
 /**
@@ -200,6 +225,8 @@ interface TableGameProps {
   muted: boolean;
   onToggleMute: () => void;
   onOpenRules: () => void;
+  /** Muestra los botones de anfitrión (adelantar, cerrar votos). Solo para el administrador. */
+  hostControls: boolean;
 }
 
 const TableGame: React.FC<TableGameProps> = ({
@@ -217,6 +244,7 @@ const TableGame: React.FC<TableGameProps> = ({
   muted,
   onToggleMute,
   onOpenRules,
+  hostControls,
 }) => {
   const allPlayers = usePlayersList(true);
   const memberIds = useMemo(() => new Set(table.members.map((m) => m.id)), [table.members]);
@@ -228,7 +256,7 @@ const TableGame: React.FC<TableGameProps> = ({
   const isUserHost = hookIsHost || isHost();
   const me = myPlayer();
   const myPlayerId = me?.id ?? '';
-  const roomCode = getRoomCode();
+  const roomCode = getRoomCode() ?? '';
   const k = (name: string) => `${table.id}:${name}`;
 
   // Synchronized Multiplayer State Machine (cada sala con su propio prefijo)
@@ -1008,16 +1036,23 @@ const TableGame: React.FC<TableGameProps> = ({
   const handleStartGameRef = useRef(handleStartGame);
   handleStartGameRef.current = handleStartGame;
   const startRequestedRef = useRef(0);
+  const mountedAtRef = useRef(Date.now());
+  const arrivedCount = players.length;
   useEffect(() => {
     if (!isUserHost || startStamp <= 0 || startedFor === startStamp) return;
     if (startRequestedRef.current === startStamp) return;
-    // Pequeña espera para que la lista de jugadores esté al día al montar la sala.
+    // Cada sala vive en su propia sala de Playroom: se espera a que lleguen sus
+    // integrantes (o hasta MEMBER_WAIT_MS) antes de repartir los personajes.
+    const allHere = arrivedCount >= table.members.length;
+    const wait = allHere
+      ? 400
+      : Math.max(400, mountedAtRef.current + MEMBER_WAIT_MS - Date.now());
     const timeout = window.setTimeout(() => {
       startRequestedRef.current = startStamp;
       handleStartGameRef.current();
-    }, 400);
+    }, wait);
     return () => window.clearTimeout(timeout);
-  }, [isUserHost, startStamp, startedFor]);
+  }, [isUserHost, startStamp, startedFor, arrivedCount, table.members.length]);
 
   // ==========================================
   // HOST AUTHORITATIVE TIMER (checks phase deadlines 4 times per second)
@@ -1389,6 +1424,7 @@ const TableGame: React.FC<TableGameProps> = ({
   ]);
 
   if (!visible) return null;
+  const showHostControls = isUserHost && hostControls;
 
   let gameOverNote: string;
   if (isFinal || tournamentOver) {
@@ -1444,7 +1480,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 writeDuration={settings.writeDuration}
                 validateDuration={settings.validateDuration}
                 secondsLeft={phaseSecondsLeft}
-                isUserHost={isUserHost}
+                isUserHost={showHostControls}
                 connectedPlayerIds={connectedPlayerIds}
                 onSkipReveal={handleSkipReveal}
               />
@@ -1463,7 +1499,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 secondsLeft={phaseSecondsLeft}
                 writeDuration={settings.writeDuration}
                 validateDuration={settings.validateDuration}
-                isUserHost={isUserHost}
+                isUserHost={showHostControls}
                 connectedPlayerIds={connectedPlayerIds}
                 onDraftChange={handleDraftChange}
                 onSubmitArgument={handleSubmitArgument}
@@ -1488,7 +1524,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 connectedPlayerIds={connectedPlayerIds}
                 secondsLeft={phaseSecondsLeft}
                 validateDuration={settings.validateDuration}
-                isUserHost={isUserHost}
+                isUserHost={showHostControls}
                 onCastValidation={handleCastValidation}
                 onHostForceAdvance={finishCurrentValidation}
               />
@@ -1505,7 +1541,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 myVotedTargetId={tieVotingSnapshot.myVotedTargetId}
                 votedCount={tieVotingSnapshot.validVotes.size}
                 totalEligibleVoters={tieVotingSnapshot.eligibleVoters.length}
-                isUserHost={isUserHost}
+                isUserHost={showHostControls}
                 onAdvanceFromSpeech={advanceFromTieSpeech}
                 onCastTieVote={handleCastTieVote}
                 onForceCloseTieVote={resolveTieVote}
@@ -1520,7 +1556,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 overboardEntries={overboardEntries}
                 myPlayerId={myPlayerId}
                 secondsLeft={phaseSecondsLeft}
-                isUserHost={isUserHost}
+                isUserHost={showHostControls}
                 connectedPlayerIds={connectedPlayerIds}
                 onContinue={advanceFromRoundResult}
               />
@@ -1534,7 +1570,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 myPlayerId={myPlayerId}
                 secondsLeft={phaseSecondsLeft}
                 totalGuessSeconds={GUESS_DURATION_SECONDS}
-                isUserHost={isUserHost}
+                isUserHost={showHostControls}
                 spectator={!myEntry}
                 onSubmitGuess={handleSubmitRoleGuess}
                 onHostRevealNow={() => finishGuessPhase('')}
@@ -1573,29 +1609,201 @@ const EMPTY_SESSION: SessionState = {
   championName: '',
 };
 
-interface TableInstance {
-  table: SessionTable;
-  stamp: number;
-  isFinal: boolean;
+/** Desbloquea el audio del navegador con el primer gesto del usuario. */
+function useAudioUnlock() {
+  useEffect(() => {
+    const handleUnlock = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', handleUnlock, { once: true });
+    window.addEventListener('keydown', handleUnlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+    };
+  }, []);
+}
+
+const noopStatus = () => {};
+const noop = () => {};
+
+/** Marca una sala de Playroom como sala de mesa, para que nadie la use como sala de espera. */
+function useMarkTableRoom() {
+  const [roomKind, setRoomKind] = useMultiplayerState<string>('roomKind', '');
+  useEffect(() => {
+    if (roomKind !== 'table') setRoomKind('table', true);
+  }, [roomKind, setRoomKind]);
 }
 
 /**
- * Sesión completa: perfil, sala de espera, reparto en salas, final y panel del administrador.
- * Todas las salas viven en la misma sala de Playroom; cada una guarda su estado con su prefijo.
- * El anfitrión monta todas las salas (ocultas) para correr su lógica; cada jugador monta la suya
- * y la final.
+ * Página de un jugador dentro de la sala de Playroom de su mesa (o de la final).
+ * Cuando el administrador lo indica (estado `next`), pasa a la final o vuelve a la sala de espera.
+ */
+const SalaRoom: React.FC<{ assignment: RoomAssignment }> = ({ assignment }) => {
+  useAudioUnlock();
+  useMarkTableRoom();
+  const me = myPlayer();
+  const myPlayerId = me?.id ?? '';
+  const [next] = useNullableMultiplayerState<NextStep>('next');
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [muted, setMuted] = useState(() => soundEngine.isMuted());
+  const handleToggleMute = useCallback(() => setMuted(soundEngine.toggleMute()), []);
+  const handleOpenRules = useCallback(() => setRulesOpen(true), []);
+
+  useEffect(() => {
+    if (!next) return;
+    if (next.kind === 'final' && next.roomCode !== assignment.roomCode) {
+      // Espera al azar para no llegar todos a la vez a la sala de la final.
+      const timeout = window.setTimeout(() => {
+        saveAssignment({
+          ...assignment,
+          roomCode: next.roomCode,
+          table: next.table,
+          stamp: next.stamp,
+          isFinal: true,
+        });
+        goToRoom(next.roomCode);
+      }, 1500 + Math.random() * 2500);
+      return () => window.clearTimeout(timeout);
+    }
+    if (next.kind === 'lobby') {
+      const timeout = window.setTimeout(() => {
+        clearAssignment();
+        goToRoom(next.roomCode);
+      }, 500 + Math.random() * 2500);
+      return () => window.clearTimeout(timeout);
+    }
+  }, [next, assignment]);
+
+  const isMember = assignment.table.members.some((m) => m.id === myPlayerId);
+  const tournamentOver = next?.kind === 'done';
+  const banner =
+    (assignment.isFinal && !isMember) || tournamentOver ? (
+      <div className="mb-6 flex flex-col gap-3">
+        {assignment.isFinal && !isMember && <SpectatorBanner />}
+        {tournamentOver && <TournamentResultBanner championName={next.championName} />}
+      </div>
+    ) : null;
+
+  return (
+    <>
+      <TableGame
+        table={assignment.table}
+        startStamp={assignment.stamp}
+        settings={assignment.settings}
+        visible
+        isFinal={assignment.isFinal}
+        multiTable={assignment.multiTable}
+        tournamentOver={tournamentOver}
+        banner={banner}
+        canRestart={false}
+        onRestart={noop}
+        onStatus={noopStatus}
+        muted={muted}
+        onToggleMute={handleToggleMute}
+        onOpenRules={handleOpenRules}
+        hostControls={false}
+      />
+      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
+    </>
+  );
+};
+
+/**
+ * Iframe del panel del administrador: observa una sala desde dentro de su sala de Playroom.
+ * Informa el estado al panel y le pasa a la sala las indicaciones del administrador.
+ */
+const WatchRoom: React.FC<{ spec: WatchSpec; roomCode: string }> = ({ spec, roomCode }) => {
+  useAudioUnlock();
+  useMarkTableRoom();
+  const [next, setNext] = useNullableMultiplayerState<NextStep>('next');
+  const [visible, setVisible] = useState(() => window.parent.__lifeboatVisibleRoom === roomCode);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [muted, setMuted] = useState(() => soundEngine.isMuted());
+  const handleToggleMute = useCallback(() => setMuted(soundEngine.toggleMute()), []);
+  const handleOpenRules = useCallback(() => setRulesOpen(true), []);
+
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  const applyNext = useCallback(
+    (desired: NextStep | undefined) => {
+      if (desired && JSON.stringify(desired) !== JSON.stringify(nextRef.current)) {
+        setNext(desired, true);
+      }
+    },
+    [setNext]
+  );
+
+  useEffect(() => {
+    applyNext(window.parent.__lifeboatNext?.[roomCode]);
+    const onMessage = (event: MessageEvent<WatchMessage>) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.lb === 'visible') setVisible(msg.roomCode === roomCode);
+      if (msg.lb === 'next' && msg.roomCode === roomCode) applyNext(msg.next);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [roomCode, applyNext]);
+
+  const handleStatus = useCallback(
+    (_tableId: string, status: TableStatus) => {
+      window.parent.postMessage({ lb: 'status', roomCode, status }, window.location.origin);
+    },
+    [roomCode]
+  );
+  const handleRestart = useCallback(() => {
+    window.parent.postMessage({ lb: 'restart' }, window.location.origin);
+  }, []);
+
+  const tournamentOver = next?.kind === 'done';
+
+  return (
+    <>
+      <TableGame
+        table={spec.table}
+        startStamp={spec.stamp}
+        settings={spec.settings}
+        visible={visible}
+        isFinal={spec.isFinal}
+        multiTable={spec.multiTable}
+        tournamentOver={tournamentOver}
+        banner={
+          tournamentOver && !spec.isFinal ? (
+            <div className="mb-6">
+              <TournamentResultBanner championName={next.championName} />
+            </div>
+          ) : null
+        }
+        canRestart={!spec.multiTable || spec.isFinal || tournamentOver}
+        onRestart={handleRestart}
+        onStatus={handleStatus}
+        muted={muted}
+        onToggleMute={handleToggleMute}
+        onOpenRules={handleOpenRules}
+        hostControls
+      />
+      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
+    </>
+  );
+};
+
+/**
+ * Sala de espera y panel del administrador. Al iniciar, reparte a los jugadores en salas,
+ * cada una con su propia sala de Playroom; el administrador las sigue con un iframe por sala.
  */
 const SessionRoom: React.FC = () => {
+  useAudioUnlock();
   const players = usePlayersList(true);
   const hookIsHost = useIsHost();
   const isUserHost = hookIsHost || isHost();
   const me = myPlayer();
   const myPlayerId = me?.id ?? '';
-  const roomCode = getRoomCode();
+  const roomCode = getRoomCode() ?? '';
 
   const [settings, setSettings] = useMultiplayerState<GameSettings>('settings', DEFAULT_SETTINGS);
   const [hostPlayerId, setHostPlayerId] = useMultiplayerState<string>('hostPlayerId', '');
   const [rawSession, setSession] = useMultiplayerState<SessionState>('session', EMPTY_SESSION);
+  const [roomKind] = useMultiplayerState<string>('roomKind', '');
   const session = rawSession && Array.isArray(rawSession.tables) ? rawSession : EMPTY_SESSION;
 
   // Local UI state
@@ -1606,8 +1814,8 @@ const SessionRoom: React.FC = () => {
   );
   const [editingProfile, setEditingProfile] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TableStatus>>({});
-  /** Sala que el administrador está mirando (null: el panel). */
-  const [adminView, setAdminView] = useState<string | null>(null);
+  /** Sala que mira el administrador: undefined = la de siempre, null = el panel. */
+  const [adminView, setAdminView] = useState<string | null | undefined>(undefined);
 
   // Sync restored profile on mount/reconnect
   useEffect(() => {
@@ -1623,17 +1831,6 @@ const SessionRoom: React.FC = () => {
       setHostPlayerId(myPlayerId, true);
     }
   }, [isUserHost, myPlayerId, hostPlayerId, setHostPlayerId]);
-
-  // Unlock browser Web Audio API on first user gesture
-  useEffect(() => {
-    const handleUnlock = () => soundEngine.unlock();
-    window.addEventListener('pointerdown', handleUnlock, { once: true });
-    window.addEventListener('keydown', handleUnlock, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', handleUnlock);
-      window.removeEventListener('keydown', handleUnlock);
-    };
-  }, []);
 
   const persistProfile = useCallback(
     (profile: PlayerCustomProfile) => {
@@ -1710,27 +1907,14 @@ const SessionRoom: React.FC = () => {
     (p) => p.joined && p.acceptedRules && p.id !== hostPlayerId
   ).length;
 
-  const handleStatus = useCallback((tableId: string, status: TableStatus) => {
-    setStatuses((prev) => {
-      const old = prev[tableId];
-      if (old && JSON.stringify(old) === JSON.stringify(status)) return prev;
-      return { ...prev, [tableId]: status };
-    });
-  }, []);
-
   // ==========================================
   // SESIÓN: inicio, final y nueva partida
   // ==========================================
   const { phase: sessionPhase, tables, final } = session;
   const multiTable = tables.length > 1;
   const isAdmin = sessionPhase !== 'LOBBY' && session.adminId === myPlayerId;
-  const adminPresent = players.some((p) => p.id === session.adminId);
-  /** Puede dirigir: el administrador, o el anfitrión si el administrador se fue. */
-  const canDirect = isAdmin || (sessionPhase !== 'LOBBY' && isUserHost && !adminPresent);
   const myTable = tables.find((t) => t.members.some((m) => m.id === myPlayerId));
-  const inFinal = Boolean(final?.members.some((m) => m.id === myPlayerId));
   const isLate = sessionPhase !== 'LOBBY' && !isAdmin && !myTable;
-  const runAll = isUserHost || isAdmin;
 
   const currentStatus = (tableId: string, stamp: number): TableStatus | undefined => {
     const status = statuses[tableId];
@@ -1747,6 +1931,22 @@ const SessionRoom: React.FC = () => {
   const finalStatus = final ? currentStatus(final.id, session.finalStartedAt) : undefined;
   const finalDone = sessionPhase === 'FINAL' && Boolean(finalStatus?.finished);
 
+  // Indicaciones del administrador a cada sala (las retransmiten sus iframes).
+  const sendNext = useCallback((roomCodes: string[], next: NextStep) => {
+    window.__lifeboatNext = window.__lifeboatNext ?? {};
+    for (const code of roomCodes) {
+      window.__lifeboatNext[code] = next;
+      for (const frame of Array.from(document.querySelectorAll('iframe[data-room]'))) {
+        if ((frame as HTMLIFrameElement).dataset.room === code) {
+          (frame as HTMLIFrameElement).contentWindow?.postMessage(
+            { lb: 'next', roomCode: code, next },
+            window.location.origin
+          );
+        }
+      }
+    }
+  }, []);
+
   const handleStartSession = useCallback(() => {
     if (!isUserHost) return;
     const ready = connectedLobbyPlayers.filter(
@@ -1759,30 +1959,48 @@ const SessionRoom: React.FC = () => {
       gender: p.gender,
       avatarVariant: p.avatarVariant,
     }));
-    setAdminView(null);
+    const startedAt = Date.now();
+    const newTables = splitIntoTables(members).map((t, i) => ({
+      ...t,
+      roomCode: makeRoomCode(roomCode, startedAt, String(i + 1)),
+    }));
+    window.__lifeboatNext = {};
+    setAdminView(undefined);
+    setStatuses({});
     setSession(
       {
         ...EMPTY_SESSION,
         phase: 'TABLES',
         adminId: myPlayerId,
-        tables: splitIntoTables(members),
-        startedAt: Date.now(),
+        tables: newTables,
+        startedAt,
       },
       true
     );
-  }, [isUserHost, connectedLobbyPlayers, myPlayerId, setSession]);
+  }, [isUserHost, connectedLobbyPlayers, myPlayerId, roomCode, setSession]);
 
   const startFinal = useCallback(() => {
     if (session.phase !== 'TABLES' || !multiTable || !allTablesDone) return;
+    const tableCodes = session.tables.map((t) => t.roomCode);
     if (tableWinners.length >= 2) {
-      setSession(
-        {
-          ...session,
-          phase: 'FINAL',
-          final: { id: 'final', label: 'Final', members: tableWinners },
-          finalStartedAt: Date.now(),
-        },
-        true
+      const finalStartedAt = Date.now();
+      const finalTable: SessionTable = {
+        id: 'final',
+        label: 'Final',
+        members: tableWinners,
+        roomCode: makeRoomCode(roomCode, finalStartedAt, 'F'),
+      };
+      setSession({ ...session, phase: 'FINAL', final: finalTable, finalStartedAt }, true);
+      // El iframe de la final se monta primero; las salas reciben la indicación un poco después.
+      window.setTimeout(
+        () =>
+          sendNext(tableCodes, {
+            kind: 'final',
+            roomCode: finalTable.roomCode,
+            table: finalTable,
+            stamp: finalStartedAt,
+          }),
+        1500
       );
     } else {
       // Uno o ningún sobreviviente: no hace falta final.
@@ -1796,8 +2014,9 @@ const SessionRoom: React.FC = () => {
         },
         true
       );
+      sendNext(tableCodes, { kind: 'done', championName: champion?.name ?? '' });
     }
-  }, [session, multiTable, allTablesDone, tableWinners, setSession]);
+  }, [session, multiTable, allTablesDone, tableWinners, roomCode, setSession, sendNext]);
 
   const startFinalRef = useRef(startFinal);
   startFinalRef.current = startFinal;
@@ -1825,157 +2044,265 @@ const SessionRoom: React.FC = () => {
     );
   }, [isUserHost, finalDone, finalStatus, setSession]);
 
+  const restartingRef = useRef(false);
+
+  // Copia de la sesión en esta pestaña del administrador. Si su conexión se corta, la sala de
+  // espera puede quedar sin nadie y Playroom borra su estado; al volver, el panel la restaura.
+  useEffect(() => {
+    if (isAdmin && !restartingRef.current) saveAdminBackup({ session, settings });
+  }, [isAdmin, session, settings]);
+  useEffect(() => {
+    if (!isUserHost || restartingRef.current || sessionPhase !== 'LOBBY' || !myPlayerId) return;
+    const backup = readAdminBackup();
+    if (!backup || backup.session.adminId !== myPlayerId || backup.session.phase === 'LOBBY') return;
+    setSettings(backup.settings, true);
+    setSession(backup.session, true);
+  }, [isUserHost, sessionPhase, myPlayerId, setSession, setSettings]);
   const handleNewSession = useCallback(() => {
-    if (!canDirect) return;
-    setAdminView(null);
-    setSession({ ...EMPTY_SESSION }, true);
-  }, [canDirect, setSession]);
+    if (!isAdmin || restartingRef.current) return;
+    restartingRef.current = true;
+    const codes = [...session.tables.map((t) => t.roomCode)];
+    if (session.final) codes.push(session.final.roomCode);
+    // Todos vuelven a la sala de espera; los iframes se quitan cuando ya pasaron el aviso.
+    sendNext(codes, { kind: 'lobby', roomCode });
+    window.setTimeout(() => {
+      clearAdminBackup();
+      setAdminView(undefined);
+      setStatuses({});
+      setSession({ ...EMPTY_SESSION }, true);
+      restartingRef.current = false;
+    }, 2500);
+  }, [isAdmin, session, roomCode, setSession, sendNext]);
 
   // ==========================================
-  // QUÉ SALAS SE MONTAN Y CUÁL SE VE
+  // JUGADORES: pasar a la sala de Playroom de su mesa (o a la final)
   // ==========================================
-  const instances: TableInstance[] = [];
-  if (sessionPhase !== 'LOBBY') {
-    for (const t of tables) {
-      if (runAll || t.id === myTable?.id) {
-        instances.push({ table: t, stamp: session.startedAt, isFinal: false });
-      }
+  const destination: SessionTable | undefined =
+    sessionPhase === 'LOBBY' || isAdmin
+      ? undefined
+      : final && (sessionPhase === 'FINAL' || sessionPhase === 'DONE')
+      ? final
+      : myTable;
+  useEffect(() => {
+    if (!destination) return;
+    const isFinal = destination.id === 'final';
+    // Llegadas escalonadas para no entrar todos a la vez a la sala nueva.
+    const timeout = window.setTimeout(() => {
+      saveAssignment({
+        roomCode: destination.roomCode,
+        lobbyCode: roomCode,
+        table: destination,
+        stamp: isFinal ? session.finalStartedAt : session.startedAt,
+        isFinal,
+        multiTable,
+        settings,
+      });
+      goToRoom(destination.roomCode);
+    }, 2000 + Math.random() * 1500);
+    return () => window.clearTimeout(timeout);
+  }, [destination, roomCode, session.startedAt, session.finalStartedAt, multiTable, settings]);
+
+  // ==========================================
+  // ADMINISTRADOR: un iframe por sala, conectado a la sala de Playroom de esa mesa
+  // ==========================================
+  const watched = useMemo(() => {
+    if (sessionPhase === 'LOBBY' || !isAdmin) return [] as WatchSpec[];
+    const list: WatchSpec[] = tables.map((t) => ({
+      table: t,
+      stamp: session.startedAt,
+      isFinal: false,
+      multiTable,
+      settings,
+    }));
+    if (final) {
+      list.push({ table: final, stamp: session.finalStartedAt, isFinal: true, multiTable, settings });
     }
-    if (final) instances.push({ table: final, stamp: session.finalStartedAt, isFinal: true });
-  }
+    return list;
+  }, [sessionPhase, isAdmin, tables, final, session.startedAt, session.finalStartedAt, multiTable, settings]);
+  window.__lifeboatWatch = Object.fromEntries(watched.map((w) => [w.table.roomCode, w]));
 
-  let visibleId: string | null = null;
-  if (sessionPhase !== 'LOBBY' && !isLate) {
-    if (isAdmin) {
-      visibleId = multiTable ? adminView : tables[0]?.id ?? null;
-    } else if (final) {
-      visibleId = final.id;
-    } else {
-      visibleId = myTable?.id ?? null;
-    }
-  }
+  // Iframes que ya pueden conectarse (pasado el margen para que los jugadores lleguen primero).
+  const [clock, setClock] = useState(() => Date.now());
+  const pendingWatch = watched.filter((w) => w.stamp + WATCH_JOIN_DELAY_MS > clock);
+  useEffect(() => {
+    if (pendingWatch.length === 0) return;
+    const wait = Math.min(...pendingWatch.map((w) => w.stamp + WATCH_JOIN_DELAY_MS)) - Date.now();
+    const timeout = window.setTimeout(() => setClock(Date.now()), Math.max(200, wait));
+    return () => window.clearTimeout(timeout);
+  }, [pendingWatch.length, clock]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mountedWatch = watched.filter((w) => w.stamp + WATCH_JOIN_DELAY_MS <= clock);
 
-  const tournamentOver = sessionPhase === 'DONE' && !final;
-
-  const bannerFor = (instance: TableInstance): React.ReactNode => {
-    const parts: React.ReactNode[] = [];
-    if (isAdmin && multiTable) {
-      parts.push(
-        <AdminViewingBar
-          key="admin"
-          label={instance.table.label}
-          onBack={() => setAdminView(null)}
-        />
+  const viewingRoom =
+    adminView === undefined ? (!multiTable ? tables[0]?.roomCode ?? null : null) : adminView;
+  const viewingSpec = watched.find((w) => w.table.roomCode === viewingRoom);
+  useEffect(() => {
+    window.__lifeboatVisibleRoom = viewingSpec ? viewingRoom : null;
+    for (const frame of Array.from(document.querySelectorAll('iframe[data-room]'))) {
+      (frame as HTMLIFrameElement).contentWindow?.postMessage(
+        { lb: 'visible', roomCode: viewingSpec ? viewingRoom : null },
+        window.location.origin
       );
-    } else if (instance.isFinal && !inFinal) {
-      parts.push(<SpectatorBanner key="spectator" />);
     }
-    if (tournamentOver && multiTable && !instance.isFinal) {
-      parts.push(<TournamentResultBanner key="champion" championName={session.championName} />);
-    }
-    return parts.length > 0 ? <div className="mb-6 flex flex-col gap-3">{parts}</div> : null;
-  };
+  }, [viewingRoom, viewingSpec, watched.length]);
 
-  const tableNodes = instances.map((instance) => (
-    <TableGame
-      key={`${instance.table.id}-${instance.stamp}`}
-      table={instance.table}
-      startStamp={instance.stamp}
-      settings={settings}
-      visible={visibleId === instance.table.id}
-      isFinal={instance.isFinal}
-      multiTable={multiTable}
-      tournamentOver={tournamentOver}
-      banner={bannerFor(instance)}
-      canRestart={canDirect && (!multiTable || instance.isFinal || sessionPhase === 'DONE')}
-      onRestart={handleNewSession}
-      onStatus={handleStatus}
-      muted={muted}
-      onToggleMute={handleToggleMute}
-      onOpenRules={handleOpenRules}
-    />
-  ));
+  const handleNewSessionRef = useRef(handleNewSession);
+  handleNewSessionRef.current = handleNewSession;
+  useEffect(() => {
+    if (!isAdmin) return;
+    const onMessage = (event: MessageEvent<WatchMessage>) => {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.lb === 'status') {
+        const spec = window.__lifeboatWatch?.[msg.roomCode];
+        if (!spec) return;
+        const status = msg.status as TableStatus;
+        setStatuses((prev) => {
+          const old = prev[spec.table.id];
+          if (old && JSON.stringify(old) === JSON.stringify(status)) return prev;
+          return { ...prev, [spec.table.id]: status };
+        });
+      }
+      if (msg.lb === 'restart') handleNewSessionRef.current();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [isAdmin]);
 
   // Pasos de ingreso: 1. perfil, 2. reglas, 3. sala de espera.
   const showStep1Profile = !localProfile.joined || editingProfile;
   const showStep2Instructions = !showStep1Profile && !localProfile.acceptedRules;
 
-  let shellContent: React.ReactNode = null;
-  if (visibleId === null) {
-    if (isLate) {
-      shellContent = <LateJoinNotice />;
-    } else if (sessionPhase === 'LOBBY') {
-      shellContent = showStep1Profile ? (
-        <ProfileSetupModal
-          initialProfile={localProfile}
-          roomCode={roomCode}
-          isUserHost={isUserHost}
-          onSaveProfile={handleSaveProfile}
-        />
-      ) : showStep2Instructions ? (
-        <InstructionsGateView
-          profile={localProfile}
-          isUserHost={isUserHost}
-          onAccept={handleAcceptInstructions}
-          onBackToProfile={() => setEditingProfile(true)}
-        />
-      ) : (
-        <LobbyView
-          players={connectedLobbyPlayers}
-          myPlayerId={myPlayerId}
-          hostPlayerId={hostPlayerId}
-          isUserHost={isUserHost}
-          roomCode={roomCode}
-          settings={settings}
-          planNote={describeTablePlan(readyCount)}
-          onUpdateSettings={(next) => {
-            if (isUserHost) setSettings(next, true);
-          }}
-          onStartGame={handleStartSession}
-          onEditMyProfile={() => setEditingProfile(true)}
-        />
-      );
-    } else if (isAdmin) {
-      shellContent = (
-        <AdminDashboard
-          sessionPhase={sessionPhase}
-          tables={tables}
-          tableStatuses={tableStatuses}
-          final={final}
-          finalStatus={finalStatus}
-          championName={session.championName}
-          allTablesDone={allTablesDone}
-          winnersCount={tableWinners.length}
-          onViewTable={(id) => setAdminView(id)}
-          onStartFinal={startFinal}
-          onNewSession={handleNewSession}
-        />
-      );
-    }
+  let shellContent: React.ReactNode;
+  if (roomKind === 'table' || isLate) {
+    shellContent = <LateJoinNotice />;
+  } else if (destination) {
+    shellContent = (
+      <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+        <Loader2 className="h-6 w-6 animate-spin text-[#41C0A6]" aria-hidden="true" />
+        <p className="text-sm font-medium text-[#063B6D]">
+          {destination.id === 'final'
+            ? 'Llevándote a la final…'
+            : multiTable
+            ? `Te tocó la ${destination.label}. Llevándote a tu sala…`
+            : 'Llevándote a la partida…'}
+        </p>
+      </div>
+    );
+  } else if (sessionPhase === 'LOBBY') {
+    shellContent = showStep1Profile ? (
+      <ProfileSetupModal
+        initialProfile={localProfile}
+        roomCode={roomCode}
+        isUserHost={isUserHost}
+        onSaveProfile={handleSaveProfile}
+      />
+    ) : showStep2Instructions ? (
+      <InstructionsGateView
+        profile={localProfile}
+        isUserHost={isUserHost}
+        onAccept={handleAcceptInstructions}
+        onBackToProfile={() => setEditingProfile(true)}
+      />
+    ) : (
+      <LobbyView
+        players={connectedLobbyPlayers}
+        myPlayerId={myPlayerId}
+        hostPlayerId={hostPlayerId}
+        isUserHost={isUserHost}
+        roomCode={roomCode}
+        settings={settings}
+        planNote={describeTablePlan(readyCount)}
+        onUpdateSettings={(next) => {
+          if (isUserHost) setSettings(next, true);
+        }}
+        onStartGame={handleStartSession}
+        onEditMyProfile={() => setEditingProfile(true)}
+      />
+    );
+  } else {
+    shellContent = (
+      <AdminDashboard
+        sessionPhase={sessionPhase}
+        tables={tables}
+        tableStatuses={tableStatuses}
+        final={final}
+        finalStatus={finalStatus}
+        championName={session.championName}
+        allTablesDone={allTablesDone}
+        winnersCount={tableWinners.length}
+        onViewTable={(id) => {
+          const target = id === 'final' ? final : tables.find((t) => t.id === id);
+          setAdminView(target?.roomCode ?? null);
+        }}
+        onStartFinal={startFinal}
+        onNewSession={handleNewSession}
+      />
+    );
   }
 
   return (
     <>
-      {tableNodes}
-      {visibleId === null && (
-        <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-[#14283C]">
-          <Header
-            roomCode={roomCode}
-            phase="LOBBY"
-            roundNumber={0}
-            boatSecondsLeft={null}
-            muted={muted}
-            onToggleMute={handleToggleMute}
-            onOpenRules={handleOpenRules}
-          />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-            {shellContent}
-          </main>
+      <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-[#14283C]">
+        <Header
+          roomCode={roomCode}
+          phase="LOBBY"
+          roundNumber={0}
+          boatSecondsLeft={null}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          onOpenRules={handleOpenRules}
+        />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          {shellContent}
+        </main>
+      </div>
+
+      {viewingSpec && (
+        <div className="fixed inset-x-0 top-0 z-50 border-b border-[#E6E6E6] bg-white px-4 py-2">
+          <div className="mx-auto max-w-6xl">
+            <AdminViewingBar
+              label={viewingSpec.table.label}
+              onBack={() => setAdminView(null)}
+            />
+          </div>
         </div>
       )}
+      {mountedWatch.map((w) => {
+        const isVisible = viewingSpec?.table.roomCode === w.table.roomCode;
+        return (
+          <iframe
+            key={`${w.table.roomCode}`}
+            data-room={w.table.roomCode}
+            src={watchUrl(w.table.roomCode)}
+            title={`Vista de ${w.table.label}`}
+            aria-hidden={!isVisible}
+            tabIndex={isVisible ? 0 : -1}
+            className={
+              isVisible
+                ? 'fixed inset-x-0 bottom-0 top-[92px] z-40 h-[calc(100vh-92px)] w-full border-0 bg-[#F7F9FA]'
+                : 'pointer-events-none invisible fixed inset-0 -z-10 h-full w-full border-0'
+            }
+          />
+        );
+      })}
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </>
   );
+};
+
+/** Elige la vista según la sala de Playroom de esta página. */
+const RoomRouter: React.FC = () => {
+  const roomCode = currentRoomCode() || String(getRoomCode() ?? '').toUpperCase();
+  if (isWatchFrame()) {
+    const spec = window.parent !== window ? window.parent.__lifeboatWatch?.[roomCode] : undefined;
+    return spec ? <WatchRoom spec={spec} roomCode={roomCode} /> : null;
+  }
+  const assignment = readAssignment();
+  if (assignment && assignment.roomCode === roomCode) {
+    return <SalaRoom assignment={assignment} />;
+  }
+  return <SessionRoom />;
 };
 
 export default function App() {
@@ -2046,7 +2373,7 @@ export default function App() {
 
   return (
     <>
-      <SessionRoom />
+      <RoomRouter />
       <ConnectionRecovery />
     </>
   );
