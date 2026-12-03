@@ -19,7 +19,6 @@ import { msSinceLastPlayroomMessage, resetPlayroomSilence } from '../utils/socke
 const SILENCE_LIMIT_MS = 15_000;
 const WATCH_INTERVAL_MS = 2_000;
 const RETRY_INTERVAL_MS = 3_000;
-const RELOAD_JITTER_MS = 4_000;
 const RELOAD_LOG_KEY = 'lifeboat_3is_reconnect_reloads';
 /** Máximo de recargas automáticas en la ventana, para no entrar en un bucle. */
 const MAX_AUTO_RELOADS = 3;
@@ -116,8 +115,7 @@ export const ConnectionRecovery: React.FC = () => {
         timer = window.setTimeout(attempt, RETRY_INTERVAL_MS);
       }
     };
-    // Espera al azar: si se cae toda la sala, no reconectan todos en el mismo instante.
-    let timer = window.setTimeout(attempt, 1000 + Math.random() * RELOAD_JITTER_MS);
+    let timer = window.setTimeout(attempt, 1000);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);

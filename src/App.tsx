@@ -22,10 +22,6 @@ import {
   SyncedRosterEntry,
   RoundResultData,
   RoundVoteTally,
-  SessionState,
-  SessionTable,
-  TableMember,
-  TableStatus,
   TieSubPhase,
   TieVotePayload,
   TurnEvaluation,
@@ -45,7 +41,7 @@ import { ConnectedLobbyPlayer, LobbyView } from './components/LobbyView';
 import { RoleRevealView } from './components/RoleRevealView';
 import { WriteArgumentView } from './components/WriteArgumentView';
 import { ValidateArgumentView } from './components/ValidateArgumentView';
-import { TIE_VOTE_SECONDS, TieBreakerView } from './components/TieBreakerView';
+import { TieBreakerView } from './components/TieBreakerView';
 import { RoundResultView } from './components/RoundResultView';
 import { GuessWinnerRoleView } from './components/GuessWinnerRoleView';
 import { GameOverView } from './components/GameOverView';
@@ -54,31 +50,6 @@ import { InstructionsGateView } from './components/InstructionsGateView';
 import { MyRoleCard } from './components/RoleCard';
 import { Confetti } from './components/Confetti';
 import { ConnectionRecovery } from './components/ConnectionRecovery';
-import {
-  AdminDashboard,
-  AdminViewingBar,
-  LateJoinNotice,
-  SpectatorBanner,
-  TournamentResultBanner,
-} from './components/SessionViews';
-import { describeTablePlan, splitIntoTables } from './utils/tables';
-import {
-  NextStep,
-  RoomAssignment,
-  WatchMessage,
-  WatchSpec,
-  clearAdminBackup,
-  clearAssignment,
-  currentRoomCode,
-  goToRoom,
-  isWatchFrame,
-  makeRoomCode,
-  readAdminBackup,
-  readAssignment,
-  saveAdminBackup,
-  saveAssignment,
-  watchUrl,
-} from './utils/rooms';
 import { useWinnerCelebration } from './hooks/useWinnerCelebration';
 import { usePrefersReducedMotion } from './hooks/usePrefersReducedMotion';
 import {
@@ -97,19 +68,6 @@ const DEFAULT_SETTINGS: GameSettings = {
 };
 
 const GUESS_DURATION_SECONDS = 45;
-const MAX_ARGUMENTS_PER_PLAYER = 3;
-/** Intervalo mínimo entre borradores del argumento enviados a la sala. */
-const DRAFT_INTERVAL_MS = 3000;
-/** Espera máxima a que lleguen los integrantes de una sala antes de empezar. */
-const MEMBER_WAIT_MS = 12_000;
-/** Segundos entre el fin de la última sala y el inicio automático de la final. */
-const FINAL_AUTO_START_MS = 15_000;
-/**
- * El panel del administrador entra a cada sala unos segundos después que los jugadores, para que
- * el anfitrión de Playroom de la sala sea un jugador de esa sala. Así, si la pestaña del
- * administrador se traba o recarga, las salas siguen jugando sin él.
- */
-const WATCH_JOIN_DELAY_MS = 9_000;
 const PROFILE_STORAGE_KEY = 'lifeboat_3is_profile_v2';
 
 /**
@@ -207,65 +165,21 @@ function buildGuessOptions(winnerCharId: string, deck: GameSettings['deck']): Gu
   }));
 }
 
-interface TableGameProps {
-  table: SessionTable;
-  /** Marca de inicio: la sala arranca una vez por marca. */
-  startStamp: number;
-  settings: GameSettings;
-  /** Si es false, la instancia solo corre la lógica (anfitrión) o lee estado, sin dibujar. */
-  visible: boolean;
-  isFinal: boolean;
-  multiTable: boolean;
-  /** El torneo terminó sin final (uno o ningún ganador). */
-  tournamentOver: boolean;
-  banner?: React.ReactNode;
-  canRestart: boolean;
-  onRestart: () => void;
-  onStatus: (tableId: string, status: TableStatus) => void;
-  muted: boolean;
-  onToggleMute: () => void;
-  onOpenRules: () => void;
-  /** Muestra los botones de anfitrión (adelantar, cerrar votos). Solo para el administrador. */
-  hostControls: boolean;
-}
-
-const TableGame: React.FC<TableGameProps> = ({
-  table,
-  startStamp,
-  settings,
-  visible,
-  isFinal,
-  multiTable,
-  tournamentOver,
-  banner,
-  canRestart,
-  onRestart,
-  onStatus,
-  muted,
-  onToggleMute,
-  onOpenRules,
-  hostControls,
-}) => {
-  const allPlayers = usePlayersList(true);
-  const memberIds = useMemo(() => new Set(table.members.map((m) => m.id)), [table.members]);
-  const players = useMemo(
-    () => allPlayers.filter((p) => memberIds.has(p.id)),
-    [allPlayers, memberIds]
-  );
+const GameRoom: React.FC = () => {
+  const players = usePlayersList(true);
   const hookIsHost = useIsHost();
   const isUserHost = hookIsHost || isHost();
   const me = myPlayer();
   const myPlayerId = me?.id ?? '';
-  const roomCode = getRoomCode() ?? '';
-  const k = (name: string) => `${table.id}:${name}`;
+  const roomCode = getRoomCode();
 
-  // Synchronized Multiplayer State Machine (cada sala con su propio prefijo)
-  const [phase, setPhase] = useMultiplayerState<GamePhase>(k('phase'), 'LOBBY');
-  const [startedFor, setStartedFor] = useMultiplayerState<number>(k('startedFor'), 0);
+  // Synchronized Multiplayer State Machine
+  const [phase, setPhase] = useMultiplayerState<GamePhase>('phase', 'LOBBY');
+  const [settings, setSettings] = useMultiplayerState<GameSettings>('settings', DEFAULT_SETTINGS);
   // El roster viaja solo con el id del personaje; aquí se reconstruye con el personaje completo.
   const [syncedRoster, setSyncedRoster] = useMultiplayerState<
     Record<string, SyncedRosterEntry & { character?: RosterEntry['character'] }>
-  >(k('roster'), {});
+  >('roster', {});
   const roster = useMemo(() => {
     const resolved: Record<string, RosterEntry> = {};
     for (const [id, entry] of Object.entries(syncedRoster ?? {})) {
@@ -287,24 +201,24 @@ const TableGame: React.FC<TableGameProps> = ({
     },
     [setSyncedRoster]
   );
-  const [rosterOrder, setRosterOrder] = useMultiplayerState<string[]>(k('rosterOrder'), []);
-  const [roundNumber, setRoundNumber] = useMultiplayerState<number>(k('roundNumber'), 0);
-  const [turnOrder, setTurnOrder] = useMultiplayerState<string[]>(k('turnOrder'), []);
-  const [currentTurnIndex, setCurrentTurnIndex] = useMultiplayerState<number>(k('currentTurnIndex'), 0);
+  const [rosterOrder, setRosterOrder] = useMultiplayerState<string[]>('rosterOrder', []);
+  const [roundNumber, setRoundNumber] = useMultiplayerState<number>('roundNumber', 0);
+  const [turnOrder, setTurnOrder] = useMultiplayerState<string[]>('turnOrder', []);
+  const [currentTurnIndex, setCurrentTurnIndex] = useMultiplayerState<number>('currentTurnIndex', 0);
   const [currentArgumentText, setCurrentArgumentText] = useMultiplayerState<string>(
-    k('currentArgumentText'),
+    'currentArgumentText',
     ''
   );
   const [roundEvaluations, setRoundEvaluations] = useMultiplayerState<
     Record<string, TurnEvaluation>
-  >(k('roundEvaluations'), {});
+  >('roundEvaluations', {});
   const [argumentHistory, setArgumentHistory] = useMultiplayerState<Record<string, string[]>>(
-    k('argumentHistory'),
+    'argumentHistory',
     {}
   );
   // Temporizadores: el anfitrión publica una vez la hora de fin y cada cliente cuenta en local.
-  const [phaseTimer, setPhaseTimer] = useNullableMultiplayerState<SyncedTimer>(k('phaseTimer'));
-  const [boatTimer, setBoatTimer] = useNullableMultiplayerState<SyncedTimer>(k('boatTimer'));
+  const [phaseTimer, setPhaseTimer] = useNullableMultiplayerState<SyncedTimer>('phaseTimer');
+  const [boatTimer, setBoatTimer] = useNullableMultiplayerState<SyncedTimer>('boatTimer');
   const setPhaseSecondsLeft = useCallback(
     (seconds: number, _reliable?: boolean) => setPhaseTimer(createTimer(seconds), true),
     [setPhaseTimer]
@@ -315,25 +229,126 @@ const TableGame: React.FC<TableGameProps> = ({
     [setBoatTimer]
   );
   const [tieSubPhase, setTieSubPhase] = useMultiplayerState<TieSubPhase>(
-    k('tieSubPhase'),
+    'tieSubPhase',
     'TIE_SPEECH'
   );
-  const [tiedIds, setTiedIds] = useMultiplayerState<string[]>(k('tiedIds'), []);
-  const [roundResult, setRoundResult] = useNullableMultiplayerState<RoundResultData>(k('roundResult'));
+  const [tiedIds, setTiedIds] = useMultiplayerState<string[]>('tiedIds', []);
+  const [roundResult, setRoundResult] = useNullableMultiplayerState<RoundResultData>('roundResult');
   const [eliminationHistory, setEliminationHistory] = useMultiplayerState<EliminationRecord[]>(
-    k('eliminationHistory'),
+    'eliminationHistory',
     []
   );
-  const [guessOptions, setGuessOptions] = useMultiplayerState<GuessOption[]>(k('guessOptions'), []);
-  const [guessGameKey, setGuessGameKey] = useMultiplayerState<string>(k('guessGameKey'), '');
-  const [prizeWinnerId, setPrizeWinnerId] = useMultiplayerState<string>(k('prizeWinnerId'), '');
-  const [outcome, setOutcome] = useNullableMultiplayerState<NonNullable<GameOutcome>>(k('outcome'));
-  const started = startStamp > 0 && startedFor === startStamp;
+  const [guessOptions, setGuessOptions] = useMultiplayerState<GuessOption[]>('guessOptions', []);
+  const [guessGameKey, setGuessGameKey] = useMultiplayerState<string>('guessGameKey', '');
+  const [prizeWinnerId, setPrizeWinnerId] = useMultiplayerState<string>('prizeWinnerId', '');
+  const [outcome, setOutcome] = useNullableMultiplayerState<NonNullable<GameOutcome>>('outcome');
+  const [hostPlayerId, setHostPlayerId] = useMultiplayerState<string>('hostPlayerId', '');
 
   const phaseSecondsLeft = useSyncedCountdown(phaseTimer) ?? 0;
   // El bote se detiene al decidirse el sobreviviente (fase de adivinar) y al terminar la partida.
   const boatSecondsLeft =
     useSyncedCountdown(boatTimer, phase === 'GUESS_WINNER_ROLE' || phase === 'GAME_OVER') ?? -1;
+
+  // Local UI state
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [localProfile, setLocalProfile] = useState<PlayerCustomProfile>(() =>
+    loadStoredProfile(myPlayerId)
+  );
+  const [editingProfile, setEditingProfile] = useState(false);
+
+  // Sync restored profile on mount/reconnect
+  useEffect(() => {
+    if (!me) return;
+    if (localProfile.joined) {
+      me.setState('customProfile', localProfile, true);
+    }
+  }, [me, localProfile]);
+
+  // Sync current host ID
+  useEffect(() => {
+    if (isUserHost && myPlayerId && hostPlayerId !== myPlayerId) {
+      setHostPlayerId(myPlayerId, true);
+    }
+  }, [isUserHost, myPlayerId, hostPlayerId, setHostPlayerId]);
+
+  // Unlock browser Web Audio API on first user gesture
+  useEffect(() => {
+    const handleUnlock = () => soundEngine.unlock();
+    window.addEventListener('pointerdown', handleUnlock, { once: true });
+    window.addEventListener('keydown', handleUnlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+    };
+  }, []);
+
+  const persistProfile = useCallback(
+    (profile: PlayerCustomProfile) => {
+      setLocalProfile(profile);
+      try {
+        sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+      } catch {
+        // Ignore storage errors
+      }
+      if (me) {
+        me.setState('customProfile', profile, true);
+      }
+    },
+    [me]
+  );
+
+  const handleSaveProfile = useCallback(
+    (profile: PlayerCustomProfile) => {
+      setEditingProfile(false);
+      persistProfile(profile);
+    },
+    [persistProfile]
+  );
+
+  const handleAcceptInstructions = useCallback(() => {
+    persistProfile({
+      ...localProfile,
+      joined: true,
+      acceptedRules: true,
+    });
+  }, [localProfile, persistProfile]);
+
+  // Connected lobby players
+  const connectedLobbyPlayers: ConnectedLobbyPlayer[] = useMemo(() => {
+    return players.map((p, idx) => {
+      const synced = p.getState('customProfile') as PlayerCustomProfile | undefined;
+      const fallbackVariant = getDefaultVariantFromId(p.id);
+      if (synced && synced.joined && synced.name) {
+        return {
+          id: p.id,
+          name: synced.name,
+          gender: synced.gender,
+          avatarVariant: synced.avatarVariant ?? fallbackVariant,
+          joined: true,
+          acceptedRules: Boolean(synced.acceptedRules),
+        };
+      }
+      if (p.id === myPlayerId && localProfile.joined) {
+        return {
+          id: p.id,
+          name: localProfile.name,
+          gender: localProfile.gender,
+          avatarVariant: localProfile.avatarVariant,
+          joined: true,
+          acceptedRules: localProfile.acceptedRules,
+        };
+      }
+      return {
+        id: p.id,
+        name: `Jugador ${idx + 1}`,
+        gender: 'neutral',
+        avatarVariant: fallbackVariant,
+        joined: false,
+        acceptedRules: false,
+      };
+    });
+  }, [players, myPlayerId, localProfile]);
 
   // Derived crew structures
   const connectedPlayerIds = useMemo(() => new Set(players.map((p) => p.id)), [players]);
@@ -368,15 +383,15 @@ const TableGame: React.FC<TableGameProps> = ({
   // Unique keys per turn/phase
   const currentTurnKey = useMemo(() => {
     if (!activeParticipantId || roundNumber <= 0) return '';
-    return `${table.id}-R${roundNumber}-T${currentTurnIndex}-${activeParticipantId}`;
-  }, [table.id, roundNumber, currentTurnIndex, activeParticipantId]);
+    return `R${roundNumber}-T${currentTurnIndex}-${activeParticipantId}`;
+  }, [roundNumber, currentTurnIndex, activeParticipantId]);
 
   const currentTieVoteKey = useMemo(() => {
     if (phase === 'TIE_BREAKER' && tieSubPhase === 'TIE_VOTE') {
-      return `${table.id}-TIE-${roundNumber}-${tiedIds.join(',')}`;
+      return `TIE-${roundNumber}-${tiedIds.join(',')}`;
     }
     return '';
-  }, [table.id, phase, roundNumber, tieSubPhase, tiedIds]);
+  }, [phase, roundNumber, tieSubPhase, tiedIds]);
 
   // Active writer's synced submission/draft
   const activeWriterSubmission: ArgumentSubmission | null = useMemo(() => {
@@ -475,7 +490,7 @@ const TableGame: React.FC<TableGameProps> = ({
       }
 
       const options = buildGuessOptions(winner.character.id, settings.deck);
-      const key = `${table.id}-GUESS-${winner.playerId}-${Date.now()}`;
+      const key = `GUESS-${winner.playerId}-${Date.now()}`;
 
       players.forEach((p) => p.setState('roleGuess', null, true));
       setGuessOptions(options, true);
@@ -494,7 +509,6 @@ const TableGame: React.FC<TableGameProps> = ({
       setPrizeWinnerId,
       setGuessOptions,
       setGuessGameKey,
-      table.id,
     ]
   );
 
@@ -555,9 +569,9 @@ const TableGame: React.FC<TableGameProps> = ({
   );
 
   const handleStartGame = useCallback(() => {
-    if (!isUserHost || startStamp <= 0) return;
-    const readyList = table.members;
-    if (readyList.length < 1) return;
+    if (!isUserHost) return;
+    const readyList = connectedLobbyPlayers.filter((p) => p.joined && p.acceptedRules);
+    if (readyList.length < 2) return;
 
     const assignedChars = drawUniqueCharacters(settings.deck, readyList.length);
     const nextRoster: Record<string, RosterEntry> = {};
@@ -605,12 +619,9 @@ const TableGame: React.FC<TableGameProps> = ({
     );
     setPhaseSecondsLeft(10, true);
     setPhase('ROLE_REVEAL', true);
-    setStartedFor(startStamp, true);
   }, [
     isUserHost,
-    startStamp,
-    table.members,
-    setStartedFor,
+    connectedLobbyPlayers,
     players,
     settings,
     setRoster,
@@ -652,8 +663,7 @@ const TableGame: React.FC<TableGameProps> = ({
       setArgumentHistory(
         {
           ...argumentHistory,
-          // Solo los últimos argumentos: el historial viaja en cada sincronización de la sala.
-          [activeParticipantId]: [...existing, finalText].slice(-MAX_ARGUMENTS_PER_PLAYER),
+          [activeParticipantId]: [...existing, finalText],
         },
         true
       );
@@ -848,7 +858,7 @@ const TableGame: React.FC<TableGameProps> = ({
       setPhaseSecondsLeft(4, true);
     } else {
       setTieSubPhase('TIE_VOTE', true);
-      setPhaseSecondsLeft(TIE_VOTE_SECONDS, true);
+      setPhaseSecondsLeft(0, true);
     }
   }, [
     isUserHost,
@@ -935,62 +945,75 @@ const TableGame: React.FC<TableGameProps> = ({
     beginDefenseRound,
   ]);
 
+  const handlePlayAgain = useCallback(() => {
+    if (!isUserHost) return;
+    players.forEach((p) => {
+      p.setState('argumentSubmission', null, true);
+      p.setState('validationVote', null, true);
+      p.setState('tieVote', null, true);
+      p.setState('roleGuess', null, true);
+    });
+    setPhase('LOBBY', true);
+    setRoster({}, true);
+    setRosterOrder([], true);
+    setRoundNumber(0, true);
+    setTurnOrder([], true);
+    setCurrentTurnIndex(0, true);
+    setCurrentArgumentText('', true);
+    setRoundEvaluations({}, true);
+    setArgumentHistory({}, true);
+    setPhaseSecondsLeft(0, true);
+    setBoatSecondsLeft(-1, true);
+    setTiedIds([], true);
+    setTieSubPhase('TIE_SPEECH', true);
+    setRoundResult(null, true);
+    setEliminationHistory([], true);
+    setGuessOptions([], true);
+    setGuessGameKey('', true);
+    setPrizeWinnerId('', true);
+    setOutcome(null, true);
+  }, [
+    isUserHost,
+    players,
+    setPhase,
+    setRoster,
+    setRosterOrder,
+    setRoundNumber,
+    setTurnOrder,
+    setCurrentTurnIndex,
+    setCurrentArgumentText,
+    setRoundEvaluations,
+    setArgumentHistory,
+    setPhaseSecondsLeft,
+    setBoatSecondsLeft,
+    setTiedIds,
+    setTieSubPhase,
+    setRoundResult,
+    setEliminationHistory,
+    setGuessOptions,
+    setGuessGameKey,
+    setPrizeWinnerId,
+    setOutcome,
+  ]);
+
   // ==========================================
   // LOCAL PLAYER ACTIONS
   // ==========================================
-  // Turno ya enviado: sus borradores se ignoran para no pisar la marca de enviado.
-  const submittedTurnRef = useRef('');
-
-  // El borrador solo sirve para rescatar el texto si se acaba el tiempo: se manda como
-  // mucho cada 3 s, no en cada tecla, para no cargar la sala (con varias salas a la vez).
-  const draftTimerRef = useRef<number | null>(null);
-  const pendingDraftRef = useRef<ArgumentSubmission | null>(null);
-  const lastDraftSentRef = useRef(0);
-
-  const flushDraft = useCallback(() => {
-    draftTimerRef.current = null;
-    const payload = pendingDraftRef.current;
-    pendingDraftRef.current = null;
-    if (!me || !payload || submittedTurnRef.current === payload.turnKey) return;
-    lastDraftSentRef.current = Date.now();
-    // Mismo canal (confiable y ordenado) que el envío: un borrador no puede llegar después.
-    me.setState('argumentSubmission', payload, true);
-  }, [me]);
-
   const handleDraftChange = useCallback(
     (text: string) => {
-      if (!me || !currentTurnKey || submittedTurnRef.current === currentTurnKey) return;
-      pendingDraftRef.current = { turnKey: currentTurnKey, text, submitted: false };
-      if (draftTimerRef.current !== null) return;
-      const wait = Math.max(0, DRAFT_INTERVAL_MS - (Date.now() - lastDraftSentRef.current));
-      draftTimerRef.current = window.setTimeout(flushDraft, wait);
+      if (!me || !currentTurnKey) return;
+      const payload: ArgumentSubmission = { turnKey: currentTurnKey, text, submitted: false };
+      me.setState('argumentSubmission', payload, false);
     },
-    [me, currentTurnKey, flushDraft]
-  );
-
-  useEffect(
-    () => () => {
-      if (draftTimerRef.current !== null) window.clearTimeout(draftTimerRef.current);
-    },
-    []
+    [me, currentTurnKey]
   );
 
   const handleSubmitArgument = useCallback(
     (text: string) => {
       if (!me || !currentTurnKey) return;
       soundEngine.playVoteConfirm();
-      const turnKey = currentTurnKey;
-      submittedTurnRef.current = turnKey;
-      if (draftTimerRef.current !== null) window.clearTimeout(draftTimerRef.current);
-      draftTimerRef.current = null;
-      pendingDraftRef.current = null;
-      const payload: ArgumentSubmission = { turnKey, text, submitted: true };
+      const payload: ArgumentSubmission = { turnKey: currentTurnKey, text, submitted: true };
       me.setState('argumentSubmission', payload, true);
-      // Se repite una vez por si un mensaje anterior quedó en camino.
-      window.setTimeout(() => {
-        const current = me.getState('argumentSubmission') as ArgumentSubmission | null | undefined;
-        if (current?.turnKey === turnKey) me.setState('argumentSubmission', payload, true);
-      }, 800);
     },
     [me, currentTurnKey]
   );
@@ -1028,31 +1051,6 @@ const TableGame: React.FC<TableGameProps> = ({
     },
     [me, guessGameKey]
   );
-
-  // ==========================================
-  // ARRANQUE DE LA SALA: el anfitrión reparte los personajes una vez por marca de inicio
-  // ==========================================
-  const hostRuns = isUserHost && started;
-  const handleStartGameRef = useRef(handleStartGame);
-  handleStartGameRef.current = handleStartGame;
-  const startRequestedRef = useRef(0);
-  const mountedAtRef = useRef(Date.now());
-  const arrivedCount = players.length;
-  useEffect(() => {
-    if (!isUserHost || startStamp <= 0 || startedFor === startStamp) return;
-    if (startRequestedRef.current === startStamp) return;
-    // Cada sala vive en su propia sala de Playroom: se espera a que lleguen sus
-    // integrantes (o hasta MEMBER_WAIT_MS) antes de repartir los personajes.
-    const allHere = arrivedCount >= table.members.length;
-    const wait = allHere
-      ? 400
-      : Math.max(400, mountedAtRef.current + MEMBER_WAIT_MS - Date.now());
-    const timeout = window.setTimeout(() => {
-      startRequestedRef.current = startStamp;
-      handleStartGameRef.current();
-    }, wait);
-    return () => window.clearTimeout(timeout);
-  }, [isUserHost, startStamp, startedFor, arrivedCount, table.members.length]);
 
   // ==========================================
   // HOST AUTHORITATIVE TIMER (checks phase deadlines 4 times per second)
@@ -1103,7 +1101,7 @@ const TableGame: React.FC<TableGameProps> = ({
   };
 
   useEffect(() => {
-    if (!hostRuns) return;
+    if (!isUserHost) return;
     if (phase === 'LOBBY' || phase === 'GAME_OVER') return;
 
     const timer = window.setInterval(() => {
@@ -1132,9 +1130,7 @@ const TableGame: React.FC<TableGameProps> = ({
         state.phase === 'ROUND_RESULT' ||
         state.phase === 'GUESS_WINNER_ROLE' ||
         (state.phase === 'TIE_BREAKER' &&
-          (state.tieSubPhase === 'TIE_SPEECH' ||
-            state.tieSubPhase === 'TIE_VOTE' ||
-            state.tieSubPhase === 'SUDDEN_WAVE'));
+          (state.tieSubPhase === 'TIE_SPEECH' || state.tieSubPhase === 'SUDDEN_WAVE'));
 
       if (!isTimedPhase || !state.phaseTimer) return;
 
@@ -1153,8 +1149,6 @@ const TableGame: React.FC<TableGameProps> = ({
         state.finishCurrentValidation();
       } else if (state.phase === 'TIE_BREAKER' && state.tieSubPhase === 'TIE_SPEECH') {
         state.advanceFromTieSpeech();
-      } else if (state.phase === 'TIE_BREAKER' && state.tieSubPhase === 'TIE_VOTE') {
-        state.resolveTieVote();
       } else if (state.phase === 'TIE_BREAKER' && state.tieSubPhase === 'SUDDEN_WAVE') {
         state.resolveSuddenWave();
       } else if (state.phase === 'ROUND_RESULT') {
@@ -1165,7 +1159,7 @@ const TableGame: React.FC<TableGameProps> = ({
     }, 250);
 
     return () => window.clearInterval(timer);
-  }, [hostRuns, phase]);
+  }, [isUserHost, phase]);
 
   // ==========================================
   // HOST REACTIVE TRANSITIONS (EARLY SUBMIT, VOTES, FIRST CORRECT GUESS, DISCONNECTS)
@@ -1173,7 +1167,7 @@ const TableGame: React.FC<TableGameProps> = ({
 
   // 1. Early argument submission
   useEffect(() => {
-    if (!hostRuns) return;
+    if (!isUserHost) return;
     if (phase === 'WRITE_ARGUMENT' && activeWriterSubmission?.submitted) {
       const timeout = window.setTimeout(
         () => hostTickRef.current.transitionToValidateArgument(),
@@ -1181,11 +1175,11 @@ const TableGame: React.FC<TableGameProps> = ({
       );
       return () => window.clearTimeout(timeout);
     }
-  }, [hostRuns, phase, activeWriterSubmission?.submitted, currentTurnKey]);
+  }, [isUserHost, phase, activeWriterSubmission?.submitted, currentTurnKey]);
 
   // 2. All evaluators voted (or all tie-voters voted)
   useEffect(() => {
-    if (!hostRuns) return;
+    if (!isUserHost) return;
 
     if (
       phase === 'VALIDATE_ARGUMENT' &&
@@ -1209,7 +1203,7 @@ const TableGame: React.FC<TableGameProps> = ({
       return () => window.clearTimeout(timeout);
     }
   }, [
-    hostRuns,
+    isUserHost,
     phase,
     tieSubPhase,
     validationSnapshot.eligibleEvaluators.length,
@@ -1220,7 +1214,7 @@ const TableGame: React.FC<TableGameProps> = ({
 
   // 3. First correct guess of the winner's secret role wins the special prize immediately!
   useEffect(() => {
-    if (!hostRuns) return;
+    if (!isUserHost) return;
     if (phase !== 'GUESS_WINNER_ROLE' || !soleSurvivor || !guessGameKey) return;
 
     const correctGuessers: { playerId: string; guessedAt: number }[] = [];
@@ -1244,11 +1238,11 @@ const TableGame: React.FC<TableGameProps> = ({
       const firstGuesserId = correctGuessers[0].playerId;
       hostTickRef.current.finishGuessPhase(firstGuesserId);
     }
-  }, [hostRuns, phase, soleSurvivor, guessGameKey, players]);
+  }, [isUserHost, phase, soleSurvivor, guessGameKey, players]);
 
   // 4. Disconnect resilience
   useEffect(() => {
-    if (!hostRuns) return;
+    if (!isUserHost) return;
     if (
       phase === 'LOBBY' ||
       phase === 'GAME_OVER' ||
@@ -1294,7 +1288,7 @@ const TableGame: React.FC<TableGameProps> = ({
       return () => window.clearTimeout(timeout);
     }
   }, [
-    hostRuns,
+    isUserHost,
     phase,
     tieSubPhase,
     aliveEntries,
@@ -1321,16 +1315,6 @@ const TableGame: React.FC<TableGameProps> = ({
 
   useEffect(() => {
     const prev = prevAudioRef.current;
-    // Solo suena la sala que se está viendo.
-    if (!visible || !started) {
-      prevAudioRef.current = {
-        phase,
-        tieSubPhase,
-        turnIndex: currentTurnIndex,
-        secondsLeft: phaseSecondsLeft,
-      };
-      return;
-    }
 
     const isCountdownTurn =
       phase === 'WRITE_ARGUMENT' ||
@@ -1378,67 +1362,29 @@ const TableGame: React.FC<TableGameProps> = ({
       turnIndex: currentTurnIndex,
       secondsLeft: phaseSecondsLeft,
     };
-  }, [visible, started, phase, tieSubPhase, currentTurnIndex, phaseSecondsLeft, outcome]);
+  }, [phase, tieSubPhase, currentTurnIndex, phaseSecondsLeft, outcome]);
+
+  const handleToggleMute = () => {
+    const nextMuted = soundEngine.toggleMute();
+    setMuted(nextMuted);
+  };
+
+  // Strict 3-Step Onboarding Flow:
+  // 1. Ingresar (ProfileSetupModal)
+  // 2. Leer y aceptar instrucciones (InstructionsGateView)
+  // 3. Sala lista / Juego (LobbyView -> active game phases)
+  const showStep1Profile = !localProfile.joined || (editingProfile && phase === 'LOBBY');
+  const showStep2Instructions =
+    !showStep1Profile && !localProfile.acceptedRules && phase === 'LOBBY';
 
   const prizeWinnerEntry = prizeWinnerId ? roster[prizeWinnerId] : undefined;
   const { burstKey, clearBurst } = useWinnerCelebration(
-    visible && started ? phase : 'LOBBY',
+    phase,
     outcome,
     soleSurvivor?.playerId,
     prizeWinnerId
   );
   const winnerArguments = soleSurvivor ? argumentHistory[soleSurvivor.playerId] ?? [] : [];
-
-  // Resumen para el panel del administrador y para armar la final.
-  const finished = started && phase === 'GAME_OVER';
-  const tableWinner = finished && outcome === 'SURVIVOR' ? soleSurvivor : undefined;
-  const statusWinnerId = tableWinner?.playerId ?? '';
-  const statusWinnerName = tableWinner?.name ?? '';
-  const writerName = phase === 'WRITE_ARGUMENT' ? activeParticipantEntry?.name ?? '' : '';
-  useEffect(() => {
-    onStatus(table.id, {
-      stamp: startStamp,
-      started,
-      phase,
-      round: roundNumber,
-      aboard: aliveEntries.length,
-      total: orderedRoster.length,
-      writerName,
-      finished,
-      winnerId: statusWinnerId,
-      winnerName: statusWinnerName,
-    });
-  }, [
-    onStatus,
-    table.id,
-    startStamp,
-    started,
-    phase,
-    roundNumber,
-    aliveEntries.length,
-    orderedRoster.length,
-    writerName,
-    finished,
-    statusWinnerId,
-    statusWinnerName,
-  ]);
-
-  if (!visible) return null;
-  const showHostControls = isUserHost && hostControls;
-
-  let gameOverNote: string;
-  if (isFinal || tournamentOver) {
-    gameOverNote = 'Terminó el torneo. Esperando a que el administrador abra una nueva partida…';
-  } else if (!multiTable) {
-    gameOverNote = 'Esperando a que el administrador inicie otra partida…';
-  } else if (myPlayerId && myPlayerId === statusWinnerId) {
-    gameOverNote = '¡Pasas a la final! Espera a que terminen las demás salas.';
-  } else if (!statusWinnerId) {
-    gameOverNote =
-      'Nadie de esta sala pasa a la final. Cuando terminen todas las salas podrás ver la final en directo.';
-  } else {
-    gameOverNote = `${statusWinnerName} pasa a la final. Cuando terminen todas las salas podrás verla en directo.`;
-  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-[#14283C]">
@@ -1447,28 +1393,48 @@ const TableGame: React.FC<TableGameProps> = ({
       )}
       <Header
         roomCode={roomCode}
-        phase={started ? phase : 'LOBBY'}
+        phase={phase}
         roundNumber={roundNumber}
-        boatSecondsLeft={started && boatSecondsLeft >= 0 ? boatSecondsLeft : null}
+        boatSecondsLeft={boatSecondsLeft >= 0 ? boatSecondsLeft : null}
         muted={muted}
-        onToggleMute={onToggleMute}
-        onOpenRules={onOpenRules}
-        tableLabel={multiTable || isFinal ? table.label : undefined}
+        onToggleMute={handleToggleMute}
+        onOpenRules={() => setRulesOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        {banner}
-        {!started ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <Loader2 className="h-6 w-6 animate-spin text-[#41C0A6]" aria-hidden="true" />
-            <p className="text-sm font-medium text-[#063B6D]">
-              Preparando {isFinal ? 'la final' : multiTable ? `la ${table.label}` : 'la partida'}…
-            </p>
-          </div>
+        {showStep1Profile ? (
+          <ProfileSetupModal
+            initialProfile={localProfile}
+            roomCode={roomCode}
+            isUserHost={isUserHost}
+            onSaveProfile={handleSaveProfile}
+          />
+        ) : showStep2Instructions ? (
+          <InstructionsGateView
+            profile={localProfile}
+            isUserHost={isUserHost}
+            onAccept={handleAcceptInstructions}
+            onBackToProfile={() => setEditingProfile(true)}
+          />
         ) : (
           <>
             {myEntry && phase !== 'LOBBY' && phase !== 'ROLE_REVEAL' && (
               <MyRoleCard character={myEntry.character} overboard={myEntry.status === 'overboard'} />
+            )}
+            {phase === 'LOBBY' && (
+              <LobbyView
+                players={connectedLobbyPlayers}
+                myPlayerId={myPlayerId}
+                hostPlayerId={hostPlayerId}
+                isUserHost={isUserHost}
+                roomCode={roomCode}
+                settings={settings}
+                onUpdateSettings={(next) => {
+                  if (isUserHost) setSettings(next, true);
+                }}
+                onStartGame={handleStartGame}
+                onEditMyProfile={() => setEditingProfile(true)}
+              />
             )}
 
             {phase === 'ROLE_REVEAL' && (
@@ -1480,7 +1446,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 writeDuration={settings.writeDuration}
                 validateDuration={settings.validateDuration}
                 secondsLeft={phaseSecondsLeft}
-                isUserHost={showHostControls}
+                isUserHost={isUserHost}
                 connectedPlayerIds={connectedPlayerIds}
                 onSkipReveal={handleSkipReveal}
               />
@@ -1499,7 +1465,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 secondsLeft={phaseSecondsLeft}
                 writeDuration={settings.writeDuration}
                 validateDuration={settings.validateDuration}
-                isUserHost={showHostControls}
+                isUserHost={isUserHost}
                 connectedPlayerIds={connectedPlayerIds}
                 onDraftChange={handleDraftChange}
                 onSubmitArgument={handleSubmitArgument}
@@ -1524,7 +1490,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 connectedPlayerIds={connectedPlayerIds}
                 secondsLeft={phaseSecondsLeft}
                 validateDuration={settings.validateDuration}
-                isUserHost={showHostControls}
+                isUserHost={isUserHost}
                 onCastValidation={handleCastValidation}
                 onHostForceAdvance={finishCurrentValidation}
               />
@@ -1541,7 +1507,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 myVotedTargetId={tieVotingSnapshot.myVotedTargetId}
                 votedCount={tieVotingSnapshot.validVotes.size}
                 totalEligibleVoters={tieVotingSnapshot.eligibleVoters.length}
-                isUserHost={showHostControls}
+                isUserHost={isUserHost}
                 onAdvanceFromSpeech={advanceFromTieSpeech}
                 onCastTieVote={handleCastTieVote}
                 onForceCloseTieVote={resolveTieVote}
@@ -1556,7 +1522,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 overboardEntries={overboardEntries}
                 myPlayerId={myPlayerId}
                 secondsLeft={phaseSecondsLeft}
-                isUserHost={showHostControls}
+                isUserHost={isUserHost}
                 connectedPlayerIds={connectedPlayerIds}
                 onContinue={advanceFromRoundResult}
               />
@@ -1570,8 +1536,7 @@ const TableGame: React.FC<TableGameProps> = ({
                 myPlayerId={myPlayerId}
                 secondsLeft={phaseSecondsLeft}
                 totalGuessSeconds={GUESS_DURATION_SECONDS}
-                isUserHost={showHostControls}
-                spectator={!myEntry}
+                isUserHost={isUserHost}
                 onSubmitGuess={handleSubmitRoleGuess}
                 onHostRevealNow={() => finishGuessPhase('')}
               />
@@ -1585,724 +1550,17 @@ const TableGame: React.FC<TableGameProps> = ({
                 history={eliminationHistory}
                 roster={roster}
                 orderedRoster={orderedRoster}
-                isUserHost={canRestart}
-                onPlayAgain={onRestart}
-                waitingNote={gameOverNote}
-                playAgainLabel="Nueva partida"
+                isUserHost={isUserHost}
+                onPlayAgain={handlePlayAgain}
               />
             )}
           </>
         )}
       </main>
+
+      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </div>
   );
-};
-
-const EMPTY_SESSION: SessionState = {
-  phase: 'LOBBY',
-  adminId: '',
-  tables: [],
-  final: null,
-  startedAt: 0,
-  finalStartedAt: 0,
-  championId: '',
-  championName: '',
-};
-
-/** Desbloquea el audio del navegador con el primer gesto del usuario. */
-function useAudioUnlock() {
-  useEffect(() => {
-    const handleUnlock = () => soundEngine.unlock();
-    window.addEventListener('pointerdown', handleUnlock, { once: true });
-    window.addEventListener('keydown', handleUnlock, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', handleUnlock);
-      window.removeEventListener('keydown', handleUnlock);
-    };
-  }, []);
-}
-
-const noopStatus = () => {};
-const noop = () => {};
-
-/** Marca una sala de Playroom como sala de mesa, para que nadie la use como sala de espera. */
-function useMarkTableRoom() {
-  const [roomKind, setRoomKind] = useMultiplayerState<string>('roomKind', '');
-  useEffect(() => {
-    if (roomKind !== 'table') setRoomKind('table', true);
-  }, [roomKind, setRoomKind]);
-}
-
-/**
- * Página de un jugador dentro de la sala de Playroom de su mesa (o de la final).
- * Cuando el administrador lo indica (estado `next`), pasa a la final o vuelve a la sala de espera.
- */
-const SalaRoom: React.FC<{ assignment: RoomAssignment }> = ({ assignment }) => {
-  useAudioUnlock();
-  useMarkTableRoom();
-  const me = myPlayer();
-  const myPlayerId = me?.id ?? '';
-  const [next] = useNullableMultiplayerState<NextStep>('next');
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const [muted, setMuted] = useState(() => soundEngine.isMuted());
-  const handleToggleMute = useCallback(() => setMuted(soundEngine.toggleMute()), []);
-  const handleOpenRules = useCallback(() => setRulesOpen(true), []);
-
-  useEffect(() => {
-    if (!next) return;
-    if (next.kind === 'final' && next.roomCode !== assignment.roomCode) {
-      // Espera al azar para no llegar todos a la vez a la sala de la final.
-      const timeout = window.setTimeout(() => {
-        saveAssignment({
-          ...assignment,
-          roomCode: next.roomCode,
-          table: next.table,
-          stamp: next.stamp,
-          isFinal: true,
-        });
-        goToRoom(next.roomCode);
-      }, 1500 + Math.random() * 2500);
-      return () => window.clearTimeout(timeout);
-    }
-    if (next.kind === 'lobby') {
-      const timeout = window.setTimeout(() => {
-        clearAssignment();
-        goToRoom(next.roomCode);
-      }, 500 + Math.random() * 2500);
-      return () => window.clearTimeout(timeout);
-    }
-  }, [next, assignment]);
-
-  const isMember = assignment.table.members.some((m) => m.id === myPlayerId);
-  const tournamentOver = next?.kind === 'done';
-  const banner =
-    (assignment.isFinal && !isMember) || tournamentOver ? (
-      <div className="mb-6 flex flex-col gap-3">
-        {assignment.isFinal && !isMember && <SpectatorBanner />}
-        {tournamentOver && <TournamentResultBanner championName={next.championName} />}
-      </div>
-    ) : null;
-
-  return (
-    <>
-      <TableGame
-        table={assignment.table}
-        startStamp={assignment.stamp}
-        settings={assignment.settings}
-        visible
-        isFinal={assignment.isFinal}
-        multiTable={assignment.multiTable}
-        tournamentOver={tournamentOver}
-        banner={banner}
-        canRestart={false}
-        onRestart={noop}
-        onStatus={noopStatus}
-        muted={muted}
-        onToggleMute={handleToggleMute}
-        onOpenRules={handleOpenRules}
-        hostControls={false}
-      />
-      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
-    </>
-  );
-};
-
-/**
- * Iframe del panel del administrador: observa una sala desde dentro de su sala de Playroom.
- * Informa el estado al panel y le pasa a la sala las indicaciones del administrador.
- */
-const WatchRoom: React.FC<{ spec: WatchSpec; roomCode: string }> = ({ spec, roomCode }) => {
-  useAudioUnlock();
-  useMarkTableRoom();
-  const [next, setNext] = useNullableMultiplayerState<NextStep>('next');
-  const [visible, setVisible] = useState(() => window.parent.__lifeboatVisibleRoom === roomCode);
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const [muted, setMuted] = useState(() => soundEngine.isMuted());
-  const handleToggleMute = useCallback(() => setMuted(soundEngine.toggleMute()), []);
-  const handleOpenRules = useCallback(() => setRulesOpen(true), []);
-
-  const nextRef = useRef(next);
-  nextRef.current = next;
-  const applyNext = useCallback(
-    (desired: NextStep | undefined) => {
-      if (desired && JSON.stringify(desired) !== JSON.stringify(nextRef.current)) {
-        setNext(desired, true);
-      }
-    },
-    [setNext]
-  );
-
-  useEffect(() => {
-    applyNext(window.parent.__lifeboatNext?.[roomCode]);
-    const onMessage = (event: MessageEvent<WatchMessage>) => {
-      if (event.origin !== window.location.origin) return;
-      const msg = event.data;
-      if (!msg || typeof msg !== 'object') return;
-      if (msg.lb === 'visible') setVisible(msg.roomCode === roomCode);
-      if (msg.lb === 'next' && msg.roomCode === roomCode) applyNext(msg.next);
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [roomCode, applyNext]);
-
-  const handleStatus = useCallback(
-    (_tableId: string, status: TableStatus) => {
-      window.parent.postMessage({ lb: 'status', roomCode, status }, window.location.origin);
-    },
-    [roomCode]
-  );
-  const handleRestart = useCallback(() => {
-    window.parent.postMessage({ lb: 'restart' }, window.location.origin);
-  }, []);
-
-  const tournamentOver = next?.kind === 'done';
-
-  return (
-    <>
-      <TableGame
-        table={spec.table}
-        startStamp={spec.stamp}
-        settings={spec.settings}
-        visible={visible}
-        isFinal={spec.isFinal}
-        multiTable={spec.multiTable}
-        tournamentOver={tournamentOver}
-        banner={
-          tournamentOver && !spec.isFinal ? (
-            <div className="mb-6">
-              <TournamentResultBanner championName={next.championName} />
-            </div>
-          ) : null
-        }
-        canRestart={!spec.multiTable || spec.isFinal || tournamentOver}
-        onRestart={handleRestart}
-        onStatus={handleStatus}
-        muted={muted}
-        onToggleMute={handleToggleMute}
-        onOpenRules={handleOpenRules}
-        hostControls
-      />
-      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
-    </>
-  );
-};
-
-/**
- * Sala de espera y panel del administrador. Al iniciar, reparte a los jugadores en salas,
- * cada una con su propia sala de Playroom; el administrador las sigue con un iframe por sala.
- */
-const SessionRoom: React.FC = () => {
-  useAudioUnlock();
-  const players = usePlayersList(true);
-  const hookIsHost = useIsHost();
-  const isUserHost = hookIsHost || isHost();
-  const me = myPlayer();
-  const myPlayerId = me?.id ?? '';
-  const roomCode = getRoomCode() ?? '';
-
-  const [settings, setSettings] = useMultiplayerState<GameSettings>('settings', DEFAULT_SETTINGS);
-  const [hostPlayerId, setHostPlayerId] = useMultiplayerState<string>('hostPlayerId', '');
-  const [rawSession, setSession] = useMultiplayerState<SessionState>('session', EMPTY_SESSION);
-  const [roomKind] = useMultiplayerState<string>('roomKind', '');
-  const session = rawSession && Array.isArray(rawSession.tables) ? rawSession : EMPTY_SESSION;
-
-  // Local UI state
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const [muted, setMuted] = useState(() => soundEngine.isMuted());
-  const [localProfile, setLocalProfile] = useState<PlayerCustomProfile>(() =>
-    loadStoredProfile(myPlayerId)
-  );
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [statuses, setStatuses] = useState<Record<string, TableStatus>>({});
-  /** Sala que mira el administrador: undefined = la de siempre, null = el panel. */
-  const [adminView, setAdminView] = useState<string | null | undefined>(undefined);
-
-  // Sync restored profile on mount/reconnect
-  useEffect(() => {
-    if (!me) return;
-    if (localProfile.joined) {
-      me.setState('customProfile', localProfile, true);
-    }
-  }, [me, localProfile]);
-
-  // Sync current host ID
-  useEffect(() => {
-    if (isUserHost && myPlayerId && hostPlayerId !== myPlayerId) {
-      setHostPlayerId(myPlayerId, true);
-    }
-  }, [isUserHost, myPlayerId, hostPlayerId, setHostPlayerId]);
-
-  const persistProfile = useCallback(
-    (profile: PlayerCustomProfile) => {
-      setLocalProfile(profile);
-      try {
-        sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-      } catch {
-        // Ignore storage errors
-      }
-      if (me) {
-        me.setState('customProfile', profile, true);
-      }
-    },
-    [me]
-  );
-
-  const handleSaveProfile = useCallback(
-    (profile: PlayerCustomProfile) => {
-      setEditingProfile(false);
-      persistProfile(profile);
-    },
-    [persistProfile]
-  );
-
-  const handleAcceptInstructions = useCallback(() => {
-    persistProfile({
-      ...localProfile,
-      joined: true,
-      acceptedRules: true,
-    });
-  }, [localProfile, persistProfile]);
-
-  const handleToggleMute = useCallback(() => setMuted(soundEngine.toggleMute()), []);
-  const handleOpenRules = useCallback(() => setRulesOpen(true), []);
-
-  // Connected lobby players
-  const connectedLobbyPlayers: ConnectedLobbyPlayer[] = useMemo(() => {
-    return players.map((p, idx) => {
-      const synced = p.getState('customProfile') as PlayerCustomProfile | undefined;
-      const fallbackVariant = getDefaultVariantFromId(p.id);
-      if (synced && synced.joined && synced.name) {
-        return {
-          id: p.id,
-          name: synced.name,
-          gender: synced.gender,
-          avatarVariant: synced.avatarVariant ?? fallbackVariant,
-          joined: true,
-          acceptedRules: Boolean(synced.acceptedRules),
-        };
-      }
-      if (p.id === myPlayerId && localProfile.joined) {
-        return {
-          id: p.id,
-          name: localProfile.name,
-          gender: localProfile.gender,
-          avatarVariant: localProfile.avatarVariant,
-          joined: true,
-          acceptedRules: localProfile.acceptedRules,
-        };
-      }
-      return {
-        id: p.id,
-        name: `Jugador ${idx + 1}`,
-        gender: 'neutral',
-        avatarVariant: fallbackVariant,
-        joined: false,
-        acceptedRules: false,
-      };
-    });
-  }, [players, myPlayerId, localProfile]);
-
-  // El administrador dirige y no juega: no cuenta entre los listos.
-  const readyCount = connectedLobbyPlayers.filter(
-    (p) => p.joined && p.acceptedRules && p.id !== hostPlayerId
-  ).length;
-
-  // ==========================================
-  // SESIÓN: inicio, final y nueva partida
-  // ==========================================
-  const { phase: sessionPhase, tables, final } = session;
-  const multiTable = tables.length > 1;
-  const isAdmin = sessionPhase !== 'LOBBY' && session.adminId === myPlayerId;
-  const myTable = tables.find((t) => t.members.some((m) => m.id === myPlayerId));
-  const isLate = sessionPhase !== 'LOBBY' && !isAdmin && !myTable;
-
-  const currentStatus = (tableId: string, stamp: number): TableStatus | undefined => {
-    const status = statuses[tableId];
-    return status && status.stamp === stamp ? status : undefined;
-  };
-  const tableStatuses = tables.map((t) => currentStatus(t.id, session.startedAt));
-  const allTablesDone =
-    sessionPhase === 'TABLES' && multiTable && tableStatuses.every((s) => Boolean(s?.finished));
-  const tableWinners: TableMember[] = tables.flatMap((t, i) => {
-    const winnerId = tableStatuses[i]?.winnerId;
-    const member = winnerId ? t.members.find((m) => m.id === winnerId) : undefined;
-    return member ? [member] : [];
-  });
-  const finalStatus = final ? currentStatus(final.id, session.finalStartedAt) : undefined;
-  const finalDone = sessionPhase === 'FINAL' && Boolean(finalStatus?.finished);
-
-  // Indicaciones del administrador a cada sala (las retransmiten sus iframes).
-  const sendNext = useCallback((roomCodes: string[], next: NextStep) => {
-    window.__lifeboatNext = window.__lifeboatNext ?? {};
-    for (const code of roomCodes) {
-      window.__lifeboatNext[code] = next;
-      for (const frame of Array.from(document.querySelectorAll('iframe[data-room]'))) {
-        if ((frame as HTMLIFrameElement).dataset.room === code) {
-          (frame as HTMLIFrameElement).contentWindow?.postMessage(
-            { lb: 'next', roomCode: code, next },
-            window.location.origin
-          );
-        }
-      }
-    }
-  }, []);
-
-  const handleStartSession = useCallback(() => {
-    if (!isUserHost) return;
-    const ready = connectedLobbyPlayers.filter(
-      (p) => p.joined && p.acceptedRules && p.id !== myPlayerId
-    );
-    if (ready.length < 2) return;
-    const members: TableMember[] = ready.map((p) => ({
-      id: p.id,
-      name: p.name,
-      gender: p.gender,
-      avatarVariant: p.avatarVariant,
-    }));
-    const startedAt = Date.now();
-    const newTables = splitIntoTables(members).map((t, i) => ({
-      ...t,
-      roomCode: makeRoomCode(roomCode, startedAt, String(i + 1)),
-    }));
-    window.__lifeboatNext = {};
-    setAdminView(undefined);
-    setStatuses({});
-    setSession(
-      {
-        ...EMPTY_SESSION,
-        phase: 'TABLES',
-        adminId: myPlayerId,
-        tables: newTables,
-        startedAt,
-      },
-      true
-    );
-  }, [isUserHost, connectedLobbyPlayers, myPlayerId, roomCode, setSession]);
-
-  const startFinal = useCallback(() => {
-    if (session.phase !== 'TABLES' || !multiTable || !allTablesDone) return;
-    const tableCodes = session.tables.map((t) => t.roomCode);
-    if (tableWinners.length >= 2) {
-      const finalStartedAt = Date.now();
-      const finalTable: SessionTable = {
-        id: 'final',
-        label: 'Final',
-        members: tableWinners,
-        roomCode: makeRoomCode(roomCode, finalStartedAt, 'F'),
-      };
-      setSession({ ...session, phase: 'FINAL', final: finalTable, finalStartedAt }, true);
-      // El iframe de la final se monta primero; las salas reciben la indicación un poco después.
-      window.setTimeout(
-        () =>
-          sendNext(tableCodes, {
-            kind: 'final',
-            roomCode: finalTable.roomCode,
-            table: finalTable,
-            stamp: finalStartedAt,
-          }),
-        1500
-      );
-    } else {
-      // Uno o ningún sobreviviente: no hace falta final.
-      const champion = tableWinners[0];
-      setSession(
-        {
-          ...session,
-          phase: 'DONE',
-          championId: champion?.id ?? '',
-          championName: champion?.name ?? '',
-        },
-        true
-      );
-      sendNext(tableCodes, { kind: 'done', championName: champion?.name ?? '' });
-    }
-  }, [session, multiTable, allTablesDone, tableWinners, roomCode, setSession, sendNext]);
-
-  const startFinalRef = useRef(startFinal);
-  startFinalRef.current = startFinal;
-
-  // Si el administrador no la inicia antes, la final arranca sola al poco de terminar la última sala.
-  useEffect(() => {
-    if (!isUserHost || !allTablesDone) return;
-    const timeout = window.setTimeout(() => startFinalRef.current(), FINAL_AUTO_START_MS);
-    return () => window.clearTimeout(timeout);
-  }, [isUserHost, allTablesDone]);
-
-  // Al terminar la final queda el campeón del torneo.
-  const sessionRef = useRef(session);
-  sessionRef.current = session;
-  useEffect(() => {
-    if (!isUserHost || !finalDone || !finalStatus) return;
-    setSession(
-      {
-        ...sessionRef.current,
-        phase: 'DONE',
-        championId: finalStatus.winnerId,
-        championName: finalStatus.winnerName,
-      },
-      true
-    );
-  }, [isUserHost, finalDone, finalStatus, setSession]);
-
-  const restartingRef = useRef(false);
-
-  // Copia de la sesión en esta pestaña del administrador. Si su conexión se corta, la sala de
-  // espera puede quedar sin nadie y Playroom borra su estado; al volver, el panel la restaura.
-  useEffect(() => {
-    if (isAdmin && !restartingRef.current) saveAdminBackup({ session, settings });
-  }, [isAdmin, session, settings]);
-  useEffect(() => {
-    if (!isUserHost || restartingRef.current || sessionPhase !== 'LOBBY' || !myPlayerId) return;
-    const backup = readAdminBackup();
-    if (!backup || backup.session.adminId !== myPlayerId || backup.session.phase === 'LOBBY') return;
-    setSettings(backup.settings, true);
-    setSession(backup.session, true);
-  }, [isUserHost, sessionPhase, myPlayerId, setSession, setSettings]);
-  const handleNewSession = useCallback(() => {
-    if (!isAdmin || restartingRef.current) return;
-    restartingRef.current = true;
-    const codes = [...session.tables.map((t) => t.roomCode)];
-    if (session.final) codes.push(session.final.roomCode);
-    // Todos vuelven a la sala de espera; los iframes se quitan cuando ya pasaron el aviso.
-    sendNext(codes, { kind: 'lobby', roomCode });
-    window.setTimeout(() => {
-      clearAdminBackup();
-      setAdminView(undefined);
-      setStatuses({});
-      setSession({ ...EMPTY_SESSION }, true);
-      restartingRef.current = false;
-    }, 2500);
-  }, [isAdmin, session, roomCode, setSession, sendNext]);
-
-  // ==========================================
-  // JUGADORES: pasar a la sala de Playroom de su mesa (o a la final)
-  // ==========================================
-  const destination: SessionTable | undefined =
-    sessionPhase === 'LOBBY' || isAdmin
-      ? undefined
-      : final && (sessionPhase === 'FINAL' || sessionPhase === 'DONE')
-      ? final
-      : myTable;
-  useEffect(() => {
-    if (!destination) return;
-    const isFinal = destination.id === 'final';
-    // Llegadas escalonadas para no entrar todos a la vez a la sala nueva.
-    const timeout = window.setTimeout(() => {
-      saveAssignment({
-        roomCode: destination.roomCode,
-        lobbyCode: roomCode,
-        table: destination,
-        stamp: isFinal ? session.finalStartedAt : session.startedAt,
-        isFinal,
-        multiTable,
-        settings,
-      });
-      goToRoom(destination.roomCode);
-    }, 2000 + Math.random() * 1500);
-    return () => window.clearTimeout(timeout);
-  }, [destination, roomCode, session.startedAt, session.finalStartedAt, multiTable, settings]);
-
-  // ==========================================
-  // ADMINISTRADOR: un iframe por sala, conectado a la sala de Playroom de esa mesa
-  // ==========================================
-  const watched = useMemo(() => {
-    if (sessionPhase === 'LOBBY' || !isAdmin) return [] as WatchSpec[];
-    const list: WatchSpec[] = tables.map((t) => ({
-      table: t,
-      stamp: session.startedAt,
-      isFinal: false,
-      multiTable,
-      settings,
-    }));
-    if (final) {
-      list.push({ table: final, stamp: session.finalStartedAt, isFinal: true, multiTable, settings });
-    }
-    return list;
-  }, [sessionPhase, isAdmin, tables, final, session.startedAt, session.finalStartedAt, multiTable, settings]);
-  window.__lifeboatWatch = Object.fromEntries(watched.map((w) => [w.table.roomCode, w]));
-
-  // Iframes que ya pueden conectarse (pasado el margen para que los jugadores lleguen primero).
-  const [clock, setClock] = useState(() => Date.now());
-  const pendingWatch = watched.filter((w) => w.stamp + WATCH_JOIN_DELAY_MS > clock);
-  useEffect(() => {
-    if (pendingWatch.length === 0) return;
-    const wait = Math.min(...pendingWatch.map((w) => w.stamp + WATCH_JOIN_DELAY_MS)) - Date.now();
-    const timeout = window.setTimeout(() => setClock(Date.now()), Math.max(200, wait));
-    return () => window.clearTimeout(timeout);
-  }, [pendingWatch.length, clock]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mountedWatch = watched.filter((w) => w.stamp + WATCH_JOIN_DELAY_MS <= clock);
-
-  const viewingRoom =
-    adminView === undefined ? (!multiTable ? tables[0]?.roomCode ?? null : null) : adminView;
-  const viewingSpec = watched.find((w) => w.table.roomCode === viewingRoom);
-  useEffect(() => {
-    window.__lifeboatVisibleRoom = viewingSpec ? viewingRoom : null;
-    for (const frame of Array.from(document.querySelectorAll('iframe[data-room]'))) {
-      (frame as HTMLIFrameElement).contentWindow?.postMessage(
-        { lb: 'visible', roomCode: viewingSpec ? viewingRoom : null },
-        window.location.origin
-      );
-    }
-  }, [viewingRoom, viewingSpec, watched.length]);
-
-  const handleNewSessionRef = useRef(handleNewSession);
-  handleNewSessionRef.current = handleNewSession;
-  useEffect(() => {
-    if (!isAdmin) return;
-    const onMessage = (event: MessageEvent<WatchMessage>) => {
-      if (event.origin !== window.location.origin) return;
-      const msg = event.data;
-      if (!msg || typeof msg !== 'object') return;
-      if (msg.lb === 'status') {
-        const spec = window.__lifeboatWatch?.[msg.roomCode];
-        if (!spec) return;
-        const status = msg.status as TableStatus;
-        setStatuses((prev) => {
-          const old = prev[spec.table.id];
-          if (old && JSON.stringify(old) === JSON.stringify(status)) return prev;
-          return { ...prev, [spec.table.id]: status };
-        });
-      }
-      if (msg.lb === 'restart') handleNewSessionRef.current();
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [isAdmin]);
-
-  // Pasos de ingreso: 1. perfil, 2. reglas, 3. sala de espera.
-  const showStep1Profile = !localProfile.joined || editingProfile;
-  const showStep2Instructions = !showStep1Profile && !localProfile.acceptedRules;
-
-  let shellContent: React.ReactNode;
-  if (roomKind === 'table' || isLate) {
-    shellContent = <LateJoinNotice />;
-  } else if (destination) {
-    shellContent = (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-        <Loader2 className="h-6 w-6 animate-spin text-[#41C0A6]" aria-hidden="true" />
-        <p className="text-sm font-medium text-[#063B6D]">
-          {destination.id === 'final'
-            ? 'Llevándote a la final…'
-            : multiTable
-            ? `Te tocó la ${destination.label}. Llevándote a tu sala…`
-            : 'Llevándote a la partida…'}
-        </p>
-      </div>
-    );
-  } else if (sessionPhase === 'LOBBY') {
-    shellContent = showStep1Profile ? (
-      <ProfileSetupModal
-        initialProfile={localProfile}
-        roomCode={roomCode}
-        isUserHost={isUserHost}
-        onSaveProfile={handleSaveProfile}
-      />
-    ) : showStep2Instructions ? (
-      <InstructionsGateView
-        profile={localProfile}
-        isUserHost={isUserHost}
-        onAccept={handleAcceptInstructions}
-        onBackToProfile={() => setEditingProfile(true)}
-      />
-    ) : (
-      <LobbyView
-        players={connectedLobbyPlayers}
-        myPlayerId={myPlayerId}
-        hostPlayerId={hostPlayerId}
-        isUserHost={isUserHost}
-        roomCode={roomCode}
-        settings={settings}
-        planNote={describeTablePlan(readyCount)}
-        onUpdateSettings={(next) => {
-          if (isUserHost) setSettings(next, true);
-        }}
-        onStartGame={handleStartSession}
-        onEditMyProfile={() => setEditingProfile(true)}
-      />
-    );
-  } else {
-    shellContent = (
-      <AdminDashboard
-        sessionPhase={sessionPhase}
-        tables={tables}
-        tableStatuses={tableStatuses}
-        final={final}
-        finalStatus={finalStatus}
-        championName={session.championName}
-        allTablesDone={allTablesDone}
-        winnersCount={tableWinners.length}
-        onViewTable={(id) => {
-          const target = id === 'final' ? final : tables.find((t) => t.id === id);
-          setAdminView(target?.roomCode ?? null);
-        }}
-        onStartFinal={startFinal}
-        onNewSession={handleNewSession}
-      />
-    );
-  }
-
-  return (
-    <>
-      <div className="flex min-h-screen flex-col bg-[#F7F9FA] text-[#14283C]">
-        <Header
-          roomCode={roomCode}
-          phase="LOBBY"
-          roundNumber={0}
-          boatSecondsLeft={null}
-          muted={muted}
-          onToggleMute={handleToggleMute}
-          onOpenRules={handleOpenRules}
-        />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-          {shellContent}
-        </main>
-      </div>
-
-      {viewingSpec && (
-        <div className="fixed inset-x-0 top-0 z-50 border-b border-[#E6E6E6] bg-white px-4 py-2">
-          <div className="mx-auto max-w-6xl">
-            <AdminViewingBar
-              label={viewingSpec.table.label}
-              onBack={() => setAdminView(null)}
-            />
-          </div>
-        </div>
-      )}
-      {mountedWatch.map((w) => {
-        const isVisible = viewingSpec?.table.roomCode === w.table.roomCode;
-        return (
-          <iframe
-            key={`${w.table.roomCode}`}
-            data-room={w.table.roomCode}
-            src={watchUrl(w.table.roomCode)}
-            title={`Vista de ${w.table.label}`}
-            aria-hidden={!isVisible}
-            tabIndex={isVisible ? 0 : -1}
-            className={
-              isVisible
-                ? 'fixed inset-x-0 bottom-0 top-[92px] z-40 h-[calc(100vh-92px)] w-full border-0 bg-[#F7F9FA]'
-                : 'pointer-events-none invisible fixed inset-0 -z-10 h-full w-full border-0'
-            }
-          />
-        );
-      })}
-      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
-    </>
-  );
-};
-
-/** Elige la vista según la sala de Playroom de esta página. */
-const RoomRouter: React.FC = () => {
-  const roomCode = currentRoomCode() || String(getRoomCode() ?? '').toUpperCase();
-  if (isWatchFrame()) {
-    const spec = window.parent !== window ? window.parent.__lifeboatWatch?.[roomCode] : undefined;
-    return spec ? <WatchRoom spec={spec} roomCode={roomCode} /> : null;
-  }
-  const assignment = readAssignment();
-  if (assignment && assignment.roomCode === roomCode) {
-    return <SalaRoom assignment={assignment} />;
-  }
-  return <SessionRoom />;
 };
 
 export default function App() {
@@ -2373,7 +1631,7 @@ export default function App() {
 
   return (
     <>
-      <RoomRouter />
+      <GameRoom />
       <ConnectionRecovery />
     </>
   );

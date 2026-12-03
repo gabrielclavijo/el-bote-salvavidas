@@ -13,9 +13,6 @@ interface GameOverViewProps {
   orderedRoster: RosterEntry[];
   isUserHost: boolean;
   onPlayAgain: () => void;
-  /** Texto para quien no puede reiniciar (por ejemplo, qué pasa ahora con las salas y la final). */
-  waitingNote?: string;
-  playAgainLabel?: string;
 }
 
 const REASON_LABELS: Record<EliminationRecord['reason'], string> = {
@@ -34,8 +31,6 @@ export const GameOverView: React.FC<GameOverViewProps> = ({
   orderedRoster,
   isUserHost,
   onPlayAgain,
-  waitingNote = 'Esperando a que el administrador inicie otra ronda…',
-  playAgainLabel = 'Jugar otra ronda',
 }) => {
   const isSunk = outcome === 'SUNK';
 
@@ -252,12 +247,12 @@ export const GameOverView: React.FC<GameOverViewProps> = ({
               className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-teal-action bg-teal-action px-6 py-4 text-base font-bold text-navy-blue transition-colors duration-150 ease-out hover:border-aqua-green hover:bg-aqua-green"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>{playAgainLabel}</span>
+              <span>Jugar otra ronda</span>
             </button>
           ) : (
             <div className="flex items-center justify-center gap-3 rounded-xl border border-[#41C0A6] bg-[#F4FBF9] px-5 py-4 text-sm font-medium text-[#063B6D]">
               <span className="h-2.5 w-2.5 rounded-full bg-[#4CDBB0]" />
-              <span>{waitingNote}</span>
+              <span>Esperando a que el administrador inicie otra ronda…</span>
             </div>
           )}
         </div>

@@ -13,9 +13,6 @@ import { RosterEntry, TieSubPhase } from '../types/game';
 import { PlayerAvatar } from './PlayerAvatar';
 import { CountdownDisplay } from './CountdownDisplay';
 
-/** Límite del voto de desempate: si faltan votos (perdidos o ausentes), decide la ola. */
-export const TIE_VOTE_SECONDS = 25;
-
 interface TieBreakerViewProps {
   roundNumber: number;
   subPhase: TieSubPhase;
@@ -260,13 +257,6 @@ export const TieBreakerView: React.FC<TieBreakerViewProps> = ({
           </div>
         </div>
       </section>
-
-      <CountdownDisplay
-        secondsLeft={secondsLeft}
-        totalSeconds={TIE_VOTE_SECONDS}
-        label="Tiempo para votar el desempate"
-        blinkThreshold={10}
-      />
 
       {amITied || !amIInRoster ? (
         <section className="rounded-2xl border border-[#E6E6E6] bg-white p-8 text-center">

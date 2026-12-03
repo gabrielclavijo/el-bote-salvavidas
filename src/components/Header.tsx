@@ -10,8 +10,6 @@ interface HeaderProps {
   muted: boolean;
   onToggleMute: () => void;
   onOpenRules: () => void;
-  /** Sala que se está viendo cuando la partida se divide en salas. */
-  tableLabel?: string;
 }
 
 function formatMMSS(totalSeconds: number): string {
@@ -29,7 +27,6 @@ export const Header: React.FC<HeaderProps> = ({
   muted,
   onToggleMute,
   onOpenRules,
-  tableLabel,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -80,11 +77,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="truncate text-sm font-semibold tracking-tight text-[#063B6D] sm:text-base">
                 El Bote Salvavidas
               </span>
-              {tableLabel && (
-                <span className="inline-flex rounded-md bg-[#063B6D] px-2.5 py-0.5 text-xs font-medium text-white">
-                  {tableLabel}
-                </span>
-              )}
               {showRoundBadge && (
                 <span className="hidden rounded-md bg-[#4CDBB0]/25 px-2.5 py-0.5 text-xs font-medium text-[#063B6D] sm:inline-flex">
                   Ronda {roundNumber}
