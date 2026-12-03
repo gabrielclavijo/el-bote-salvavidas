@@ -10,7 +10,7 @@ export const GUIDE_STEPS = [
     icon: Lock,
     step: 'Paso 1',
     title: 'Recibes un rol secreto (nadie más lo ve)',
-    body: 'Al iniciar el administrador la partida, el sistema te asigna automáticamente un personaje secreto. Solo tú podrás ver tu rol durante todo el juego, no lo digas directamente.',
+    body: 'Al iniciar el administrador la partida, el sistema te asigna automáticamente un personaje secreto. Solo tú podrás ver tu rol durante todo el juego, no lo digas directamente. Si hay más de 15 jugadores, el sistema los reparte en salas de hasta 8 y el sobreviviente de cada sala juega la final.',
   },
   {
     icon: PenLine,

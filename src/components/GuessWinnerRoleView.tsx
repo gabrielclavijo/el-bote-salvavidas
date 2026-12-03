@@ -14,6 +14,8 @@ interface GuessWinnerRoleViewProps {
   secondsLeft: number;
   totalGuessSeconds: number;
   isUserHost: boolean;
+  /** Quien mira sin jugar (administrador o espectador de la final) no puede adivinar. */
+  spectator?: boolean;
   onSubmitGuess: (characterId: string) => void;
   onHostRevealNow: () => void;
 }
@@ -26,6 +28,7 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
   secondsLeft,
   totalGuessSeconds,
   isUserHost,
+  spectator = false,
   onSubmitGuess,
   onHostRevealNow,
 }) => {
@@ -44,7 +47,7 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
   }, [cooldownSec]);
 
   const handlePickOption = (opt: GuessOption) => {
-    if (isWinner || cooldownSec > 0 || wrongAttempts.has(opt.id) || !winner) return;
+    if (isWinner || spectator || cooldownSec > 0 || wrongAttempts.has(opt.id) || !winner) return;
 
     if (opt.id === winner.character.id) {
       setFeedback('Acertaste. Registrando tu premio…');
@@ -144,7 +147,17 @@ export const GuessWinnerRoleView: React.FC<GuessWinnerRoleViewProps> = ({
       </section>
 
       {/* Guessing Grid for All Other Players OR Waiting Card for Winner */}
-      {isWinner ? (
+      {spectator && !isWinner ? (
+        <section className="rounded-2xl border border-[#E6E6E6] bg-white p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#063B6D] text-[#4CDBB0]">
+            <Eye className="h-7 w-7" />
+          </div>
+          <h2 className="mt-4 text-xl font-semibold text-[#063B6D]">Los jugadores están adivinando</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#14283C]">
+            Gana un premio quien primero adivine el personaje secreto del sobreviviente.
+          </p>
+        </section>
+      ) : isWinner ? (
         <section className="space-y-4">
           <div className="rounded-2xl border border-[#E6E6E6] bg-white p-6 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#063B6D] text-[#4CDBB0]">

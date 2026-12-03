@@ -32,6 +32,8 @@ interface LobbyViewProps {
   onUpdateSettings: (next: GameSettings) => void;
   onStartGame: () => void;
   onEditMyProfile: () => void;
+  /** Cómo se repartirán los jugadores listos (una sala o varias y final). */
+  planNote?: string;
 }
 
 const DECK_OPTIONS: DeckOption[] = ['historical', 'fiction', 'office', 'mixed'];
@@ -106,6 +108,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onUpdateSettings,
   onStartGame,
   onEditMyProfile,
+  planNote,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -124,7 +127,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const readyPlayers = players.filter((p) => p.joined && p.acceptedRules);
+  // El administrador dirige la partida y no juega.
+  const readyPlayers = players.filter(
+    (p) => p.joined && p.acceptedRules && p.id !== hostPlayerId
+  );
   const canStart = readyPlayers.length >= 2;
 
   return (
@@ -302,10 +308,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 <Sailboat className="h-5 w-5" aria-hidden="true" />
                 <span>Comenzar partida</span>
               </button>
-              {!canStart && (
+              {!canStart ? (
                 <p className="text-center text-xs text-deep-teal">
-                  Se necesitan al menos 2 jugadores listos para zarpar
+                  Se necesitan al menos 2 jugadores listos para zarpar. Tú diriges la partida y no
+                  juegas.
                 </p>
+              ) : (
+                planNote && <p className="text-center text-xs text-deep-teal">{planNote}</p>
               )}
             </div>
           ) : (
