@@ -32,7 +32,7 @@ jobs:
 
       - name: Check Playroom Game ID
         env:
-          VITE_PLAYROOM_GAME_ID: ${{ vars.VITE_PLAYROOM_GAME_ID }}
+          VITE_PLAYROOM_GAME_ID: ${{ vars.VITE_PLAYROOM_GAME_ID || secrets.VITE_PLAYROOM_GAME_ID }}
         run: |
           if [ -z "$VITE_PLAYROOM_GAME_ID" ]; then
             echo "::error::Falta la variable VITE_PLAYROOM_GAME_ID (Settings > Secrets and variables > Actions > Variables)."
@@ -41,7 +41,7 @@ jobs:
 
       - name: Build
         env:
-          VITE_PLAYROOM_GAME_ID: ${{ vars.VITE_PLAYROOM_GAME_ID }}
+          VITE_PLAYROOM_GAME_ID: ${{ vars.VITE_PLAYROOM_GAME_ID || secrets.VITE_PLAYROOM_GAME_ID }}
         run: npm run build
 
       - name: Setup Pages
