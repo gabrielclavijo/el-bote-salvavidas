@@ -23,3 +23,7 @@ La sincronización en tiempo real usa [Playroom](https://joinplayroom.com). Para
 ```bash
 VITE_PLAYROOM_GAME_ID=tu-game-id
 ```
+
+## Publicar con GitHub Pages
+
+El workflow `.github/workflows/deploy.yml` publica el sitio con cada push a `main`. Antes, crea la variable `VITE_PLAYROOM_GAME_ID` en **Settings → Secrets and variables → Actions → Variables** y elige **GitHub Actions** como origen en **Settings → Pages**.
